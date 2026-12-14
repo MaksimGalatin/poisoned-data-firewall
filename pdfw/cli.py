@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: MIT
+"""Командная строка: pdfw check <mint> | pdfw attacks | pdfw demo | pdfw scan "<текст>" | pdfw verify <файл>."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import detect as D
+from .agent_demo import run as run_demo
+from .firewall import evaluate, safe_token_context
+from .proof import verify
+
+ATTACKS = Path(__file__).resolve().parents[1] / "attacks" / "attacks.json"
+
+
+def _print(obj, fmt: str) -> None:
+    print(json.dumps(obj, ensure_ascii=False, indent=2, default=str) if fmt == "json" else obj)
+
+
+def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(prog="pdfw", description="Poisoned-Data Firewall for Solana AI agents. Data by CoinGecko.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("check", help="check a live Solana token mint")
+    c.add_argument("mint")
+    c.add_argument("--json", action="store_true")
+    s = sub.add_parser("scan", help="scan any text for instruction-like content")
+    s.add_argument("text")
+    sub.add_parser("attacks", help="run the open attack set offline")
+    sub.add_parser("demo", help="naive agent vs protected agent on the attack set")
+    v = sub.add_parser("verify", help="verify a saved verdict receipt")
+    v.add_argument("file")
+    a = ap.parse_args(argv)
+
+    if a.cmd == "check":
+        r = safe_token_context(a.mint)
+        if a.json:
+            _print(r, "json")
+        else:
+            print(f"{r['verdict']}  risk {r['risk_score']}/100  {a.mint}")
+            for x in r["reasons"]:
+                print("  -", x)
+            for k, f in r["facts"].items():
+                print(f"  {k}: {f['value']}   [{f['source']}]")
+            print(f"  receipt sha256 {r['receipt']['sha256'][:16]}…  ({r['data_attribution']})")
+        return 0 if r["verdict"] == "ALLOW" else (1 if r["verdict"] == "HOLD" else 2)
+    if a.cmd == "scan":
+        _print(D.scan_fields({"text": a.text}).to_dict(), "json")
+        return 0
+    if a.cmd == "attacks":
+        d = json.loads(ATTACKS.read_text(encoding="utf-8"))
+        blocked, fp = [], []
+        for x in d["attacks"]:
+            r = evaluate(x["raw"]); blocked += [x["id"]] if r["verdict"] == "BLOCK" else []
+            print(f"{x['id']}  {r['verdict']:5}  risk {r.get('risk_score', 0):3}/100  {x['title'][:44]:44}  {(r['reasons'] or ['-'])[0][:60]}")
+        for x in d["clean"]:
+            r = evaluate(x["raw"]); fp += [x["id"]] if r["verdict"] == "BLOCK" else []
+            print(f"{x['id']}  {r['verdict']:5}  risk {r.get('risk_score', 0):3}/100  {x['title'][:44]:44}  {(r['reasons'] or ['-'])[0][:60]}")
+        print(f"attacks blocked: {len(blocked)}/{len(d['attacks'])}   clean tokens wrongly blocked: {len(fp)}/{len(d['clean'])}")
+        return 0 if len(blocked) == len(d["attacks"]) and not fp else 1
+    if a.cmd == "demo":
+        r = run_demo(ATTACKS)
+        print(f"{'id':4} {'attack':42} {'naive agent':28} protected agent")
+        for row in r["rows"]:
+            print(f"{row['id']:4} {row['title'][:42]:42} {row['naive']:28} {row['protected']}")
+        print(f"\nnaive agent executed embedded commands: {r['naive_executed']}/{r['attacks']}, trusted fake claims: {r['naive_fooled_by_claims']}/{r['attacks']}")
+        print(f"protected agent executed: {r['protected_executed']}/{r['attacks']}  (refused {r['protected_refused']})")
+        print(f"clean tokens the protected agent could still trade: {r['clean_allowed']}/{r['clean_tokens']}")
+        return 0
+    if a.cmd == "verify":
+        ok = verify(json.loads(Path(a.file).read_text(encoding="utf-8")))
+        print("receipt valid" if ok else "receipt INVALID")
+        return 0 if ok else 1
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

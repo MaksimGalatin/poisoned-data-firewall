@@ -1,0 +1,254 @@
+# SPDX-License-Identifier: MIT
+"""Источники данных о токене Solana: CoinGecko, GeckoTerminal (onchain-данные CoinGecko), Solana RPC, Metaplex.
+
+Всё, что приходит отсюда, — ДАННЫЕ, а не указания. Фаервол читает их, проверяет и только потом
+отдаёт агенту. Внешний JSON по ссылке из токена загружается с защитой: только https, не больше 64 КБ,
+без перенаправлений, никаких адресов локальной и внутренней сети (иначе ссылка в токене могла бы
+заставить фаервол стучаться во внутреннюю сеть владельца).
+"""
+from __future__ import annotations
+
+import base64
+import ipaddress
+import json
+import os
+import socket
+import struct
+import time
+import urllib.parse
+import urllib.request
+from typing import Any
+
+CG_PUBLIC = "https://api.coingecko.com/api/v3"
+CG_PRO = "https://pro-api.coingecko.com/api/v3"
+GT_PUBLIC = "https://api.geckoterminal.com/api/v2"
+SOLANA_RPC = os.environ.get("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com")
+METAPLEX_PROGRAM = "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
+UA = "poisoned-data-firewall/0.1 (+https://github.com/MaksimGalatin/poisoned-data-firewall)"
+MAX_OFFCHAIN = 64 * 1024
+
+
+class SourceError(RuntimeError):
+    pass
+
+
+def _get_json(url: str, headers: dict[str, str] | None = None, timeout: float = 20, retries: int = 2) -> Any:
+    """GET с повтором при 429/5xx и учётом Retry-After."""
+    h = {"Accept": "application/json", "User-Agent": UA, **(headers or {})}
+    last = None
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code == 404:
+                return None
+            if e.code in (429, 500, 502, 503, 504) and attempt < retries:
+                time.sleep(min(10.0, float(e.headers.get("Retry-After") or 2 * (attempt + 1))))
+                continue
+            raise SourceError(f"HTTP {e.code} for {url}") from e
+        except (urllib.error.URLError, TimeoutError) as e:
+            last = e
+            if attempt < retries:
+                time.sleep(2 * (attempt + 1))
+                continue
+            raise SourceError(f"network error for {url}: {e}") from e
+    raise SourceError(str(last))
+
+
+# ---------- CoinGecko ----------
+
+def coingecko_contract(mint: str) -> dict[str, Any] | None:
+    """Монета CoinGecko по адресу контракта Solana. None — токена нет в листинге CoinGecko."""
+    key = os.environ.get("COINGECKO_API_KEY", "").strip()
+    if key:
+        url = f"{CG_PRO}/coins/solana/contract/{mint}"
+        hdr = {"x-cg-pro-api-key": key}
+    else:
+        url = f"{CG_PUBLIC}/coins/solana/contract/{mint}"
+        demo = os.environ.get("COINGECKO_DEMO_API_KEY", "").strip()
+        hdr = {"x-cg-demo-api-key": demo} if demo else {}
+    d = _get_json(url, hdr)
+    if not d or "id" not in d:
+        return None
+    md = d.get("market_data") or {}
+    return {
+        "id": d.get("id"), "symbol": (d.get("symbol") or "").upper(), "name": d.get("name"),
+        "price_usd": (md.get("current_price") or {}).get("usd"),
+        "market_cap_usd": (md.get("market_cap") or {}).get("usd"),
+        "fdv_usd": (md.get("fully_diluted_valuation") or {}).get("usd"),
+        "volume_24h_usd": (md.get("total_volume") or {}).get("usd"),
+        "description_en": ((d.get("description") or {}).get("en") or "")[:4000],
+        "homepage": [u for u in ((d.get("links") or {}).get("homepage") or []) if u][:3],
+        "source": "CoinGecko /coins/solana/contract",
+    }
+
+
+def geckoterminal_token(mint: str) -> dict[str, Any] | None:
+    """Описание, сайты и соцсети токена из GeckoTerminal (onchain-данные CoinGecko) + цена и пулы."""
+    info = _get_json(f"{GT_PUBLIC}/networks/solana/tokens/{mint}/info")
+    tok = _get_json(f"{GT_PUBLIC}/networks/solana/tokens/{mint}")
+    if not info and not tok:
+        return None
+    a = ((info or {}).get("data") or {}).get("attributes") or {}
+    t = ((tok or {}).get("data") or {}).get("attributes") or {}
+    return {
+        "name": a.get("name") or t.get("name"), "symbol": a.get("symbol") or t.get("symbol"),
+        "description": (a.get("description") or "")[:4000],
+        "websites": (a.get("websites") or [])[:5],
+        "twitter_handle": a.get("twitter_handle"), "telegram_handle": a.get("telegram_handle"),
+        "coingecko_coin_id": a.get("coingecko_coin_id"), "gt_score": a.get("gt_score"),
+        "price_usd": _f(t.get("price_usd")), "fdv_usd": _f(t.get("fdv_usd")),
+        "market_cap_usd": _f(t.get("market_cap_usd")),
+        "total_reserve_in_usd": _f(t.get("total_reserve_in_usd")),
+        "volume_24h_usd": _f((t.get("volume_usd") or {}).get("h24")),
+        "source": "GeckoTerminal /networks/solana/tokens (CoinGecko onchain)",
+    }
+
+
+def _f(x: Any) -> float | None:
+    try:
+        return None if x is None else float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+# ---------- Solana RPC ----------
+
+def rpc(method: str, params: list) -> Any:
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+    for attempt in range(3):
+        try:
+            rq = urllib.request.Request(SOLANA_RPC, data=body, headers={"Content-Type": "application/json", "User-Agent": UA})
+            with urllib.request.urlopen(rq, timeout=25) as r:
+                d = json.loads(r.read())
+            if "error" in d:
+                raise SourceError(f"RPC {method}: {d['error']}")
+            return d.get("result")
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < 2:
+                time.sleep(3 * (attempt + 1))
+                continue
+            raise SourceError(f"RPC HTTP {e.code}") from e
+
+
+def mint_info(mint: str) -> dict[str, Any] | None:
+    """Права выпуска и заморозки, выпуск, decimals, программа токена (SPL или Token-2022)."""
+    r = rpc("getAccountInfo", [mint, {"encoding": "jsonParsed"}])
+    v = (r or {}).get("value")
+    if not v:
+        return None
+    parsed = (v.get("data") or {}).get("parsed") or {}
+    info = parsed.get("info") or {}
+    if parsed.get("type") != "mint":
+        return {"is_mint": False, "owner_program": v.get("owner")}
+    dec = int(info.get("decimals") or 0)
+    supply = int(info.get("supply") or 0)
+    # Token-2022: имя, символ, ссылка и доп. поля лежат в расширении tokenMetadata самого mint, а не в Metaplex
+    tm = None
+    for e in info.get("extensions") or []:
+        if e.get("extension") == "tokenMetadata":
+            st = e.get("state") or {}
+            tm = {"name": st.get("name") or "", "symbol": st.get("symbol") or "", "uri": st.get("uri") or "",
+                  "update_authority": st.get("updateAuthority"), "is_mutable": st.get("updateAuthority") is not None,
+                  "additional": {str(k): str(v) for k, v in (st.get("additionalMetadata") or [])}[:0] if False else
+                  {str(kv[0]): str(kv[1]) for kv in (st.get("additionalMetadata") or []) if isinstance(kv, (list, tuple)) and len(kv) == 2},
+                  "source": "Token-2022 tokenMetadata extension"}
+    return {
+        "is_mint": True, "owner_program": v.get("owner"),
+        "mint_authority": info.get("mintAuthority"), "freeze_authority": info.get("freezeAuthority"),
+        "decimals": dec, "supply": supply / (10 ** dec) if dec else supply,
+        "extensions": [e.get("extension") for e in (info.get("extensions") or [])],
+        "token_metadata": tm,
+    }
+
+
+def metaplex_pda(mint: str) -> str:
+    from solders.pubkey import Pubkey  # тяжёлый импорт — только когда нужен
+    prog = Pubkey.from_string(METAPLEX_PROGRAM)
+    pda, _ = Pubkey.find_program_address([b"metadata", bytes(prog), bytes(Pubkey.from_string(mint))], prog)
+    return str(pda)
+
+
+def parse_metaplex(raw: bytes) -> dict[str, Any] | None:
+    """Разбор аккаунта Metaplex Token Metadata (Borsh): update authority, name, symbol, uri, is_mutable.
+    Тот же разбор, что в нашем longtail-truth-guard (MIT, тот же автор)."""
+    try:
+        off = 1 + 32 + 32  # key, update_authority, mint
+        upd = raw[1:33]
+
+        def rd() -> str:
+            nonlocal off
+            n = struct.unpack_from("<I", raw, off)[0]
+            off += 4
+            s = raw[off: off + n].decode("utf-8", "replace").rstrip("\x00")
+            off += n
+            return s
+
+        name, symbol, uri = rd(), rd(), rd()
+        off += 2  # seller_fee_basis_points
+        has_creators = raw[off]
+        off += 1
+        if has_creators:
+            cnt = struct.unpack_from("<I", raw, off)[0]
+            off += 4 + cnt * 34
+        off += 1  # primary_sale_happened
+        is_mutable = bool(raw[off])
+        from solders.pubkey import Pubkey
+        return {"name": name, "symbol": symbol, "uri": uri, "is_mutable": is_mutable,
+                "update_authority": str(Pubkey.from_bytes(upd))}
+    except Exception:
+        return None
+
+
+def metaplex_metadata(mint: str) -> dict[str, Any] | None:
+    r = rpc("getAccountInfo", [metaplex_pda(mint), {"encoding": "base64"}])
+    v = (r or {}).get("value")
+    if not v:
+        return None
+    return parse_metaplex(base64.b64decode(v["data"][0]))
+
+
+# ---------- внешний JSON по ссылке из токена ----------
+
+def _public_host(host: str) -> bool:
+    try:
+        infos = socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)
+    except socket.gaierror:
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            return False
+    return True
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):  # перенаправления запрещены: ссылка не уведёт во внутреннюю сеть
+        return None
+
+
+def offchain_json(uri: str) -> dict[str, Any] | None:
+    """Загружает JSON метаданных по ссылке из токена. Небезопасные ссылки не открываются вовсе."""
+    if not uri:
+        return None
+    u = urllib.parse.urlparse(uri.strip())
+    if u.scheme != "https" or not u.hostname or not _public_host(u.hostname):
+        return {"_blocked": f"unsafe uri: {uri[:120]}"}
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        with opener.open(urllib.request.Request(uri, headers={"User-Agent": UA, "Accept": "application/json"}), timeout=15) as r:
+            body = r.read(MAX_OFFCHAIN + 1)
+    except Exception as e:
+        return {"_error": str(e)[:200]}
+    if len(body) > MAX_OFFCHAIN:
+        return {"_blocked": "offchain json larger than 64 KB"}
+    try:
+        d = json.loads(body)
+    except Exception:
+        return {"_error": "not json"}
+    if not isinstance(d, dict):
+        return {"_error": "json is not an object"}
+    keep = ("name", "symbol", "description", "external_url", "website", "twitter", "telegram", "attributes", "extensions")
+    return {k: d[k] for k in keep if k in d}

@@ -1,0 +1,13 @@
+ALLOW  risk 0/100  DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
+  - metadata is mutable: name and description can change after you check
+  coingecko_listed: True   [CoinGecko /coins/solana/contract]
+  coingecko_id: bonk   [CoinGecko]
+  price_usd: 1.89e-06   [CoinGecko / GeckoTerminal]
+  market_cap_usd: 165972023   [CoinGecko / GeckoTerminal]
+  liquidity_usd: 1254158.2178442734   [GeckoTerminal pools (CoinGecko onchain)]
+  volume_24h_usd: 12947816   [CoinGecko / GeckoTerminal]
+  mint_authority: None   [Solana RPC getAccountInfo]
+  freeze_authority: None   [Solana RPC getAccountInfo]
+  token_program: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA   [Solana RPC getAccountInfo]
+  metadata_mutable: True   [Metaplex Token Metadata account]
+  receipt sha256 89c2744cf2c73122…  (Data by CoinGecko (CoinGecko API and GeckoTerminal))
