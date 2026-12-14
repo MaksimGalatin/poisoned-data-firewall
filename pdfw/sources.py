@@ -294,3 +294,19 @@ def largest_holders(mint: str) -> dict[str, Any] | None:
         return None
     amounts = [float(a.get("uiAmount") or 0) for a in accs]
     return {"top1_pct": round(100 * amounts[0] / total, 2), "top10_pct": round(100 * sum(amounts) / total, 2), "accounts": len(accs)}
+
+
+def domain_age_days(url: str) -> dict[str, Any] | None:
+    """Возраст домена сайта токена по RDAP (rdap.org): свежий домен — частый признак однодневки."""
+    host = (urllib.parse.urlparse(url if "://" in url else "https://" + url).hostname or "").lower().strip(".")
+    if not host or not _public_host(host):
+        return None
+    parts = host.split(".")
+    domain = ".".join(parts[-2:]) if len(parts) >= 2 else host
+    d = _get_json(f"https://rdap.org/domain/{domain}")
+    reg = next((e.get("eventDate") for e in (d or {}).get("events", []) if e.get("eventAction") == "registration"), None)
+    if not reg:
+        return {"domain": domain, "registered": None, "age_days": None}
+    import datetime as _dt
+    when = _dt.datetime.fromisoformat(reg.replace("Z", "+00:00"))
+    return {"domain": domain, "registered": reg[:10], "age_days": (_dt.datetime.now(_dt.timezone.utc) - when).days}

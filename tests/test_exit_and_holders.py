@@ -67,3 +67,8 @@ def test_every_fetch_is_cached_and_recorded_with_its_sha256(monkeypatch):
     assert len(calls) == 1                                   # второй раз из кеша
     rec = S.PROVENANCE[n]
     assert rec["url"] == "https://example.org/a" and rec["sha256"] == hashlib.sha256(b'{"ok": 1}').hexdigest()
+
+
+def test_fresh_website_domain_is_a_hold():
+    r = verdict_with(domain={"domain": "newcoin.xyz", "registered": "2026-12-10", "age_days": 4}, known={})
+    assert any("registered 4 days ago" in x for x in r["reasons"])

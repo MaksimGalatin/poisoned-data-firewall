@@ -52,8 +52,11 @@ def collect(mint: str) -> dict[str, Any]:
     if mi and mi.get("is_mint") and price:
         from .swap import sell_back
         sell = _try(lambda: sell_back(mint, int(mi.get("decimals") or 0), float(price)), optional, "jupiter_sell_back")
+    site = next((u for u in [(off or {}).get("external_url"), (off or {}).get("website")] + list((gt or {}).get("websites") or [])
+                 if isinstance(u, str) and u.strip()), None)
+    domain = _try(lambda: S.domain_age_days(site), optional, "rdap") if site else None
     return {"mint": mint, "coingecko": cg, "geckoterminal": gt, "mint_info": mi, "metaplex": mp,
-            "offchain": off, "known": known, "holders": holders, "sell_back": sell, "errors": errors,
+            "offchain": off, "known": known, "holders": holders, "sell_back": sell, "domain": domain, "errors": errors,
             "optional_unavailable": optional, "provenance": S.PROVENANCE[start:]}
 
 
@@ -137,6 +140,10 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
     elif sb.get("loss_pct") is not None and sb["loss_pct"] > 15:
         hold = True
         reasons.append(f"selling back loses {sb['loss_pct']:.0f}% against the CoinGecko price: thin or taxed pool")
+    dm = raw.get("domain") or {}
+    if dm.get("age_days") is not None and dm["age_days"] < 30 and not is_known:
+        hold = True
+        reasons.append(f"the token's website {dm['domain']} was registered {dm['age_days']} days ago")
     hd = raw.get("holders") or {}
     if hd.get("top10_pct", 0) > 90 and not is_known:
         hold = True
@@ -162,6 +169,7 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
         "metadata_mutable": {"value": (mp or {}).get("is_mutable"), "source": "Metaplex Token Metadata account"},
         "sell_back_loss_pct": {"value": (raw.get("sell_back") or {}).get("loss_pct"), "source": "Jupiter quote token→SOL vs CoinGecko price"},
         "top10_holders_pct": {"value": (raw.get("holders") or {}).get("top10_pct"), "source": "Solana RPC getTokenLargestAccounts"},
+        "website_domain_age_days": {"value": (raw.get("domain") or {}).get("age_days"), "source": "RDAP (rdap.org) registration date"},
         "optional_checks_unavailable": {"value": raw.get("optional_unavailable") or [], "source": "not counted against the token"},
     }
     body = {

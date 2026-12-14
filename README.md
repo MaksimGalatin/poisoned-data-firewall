@@ -47,6 +47,7 @@ Researchers at Princeton showed in 2025 (*AI Agents in Cryptoland*, arXiv:2503.1
 - **clones** of top Solana tokens, including homoglyphs (`USDС` with a Cyrillic С, `B0NK` with a zero);
 - **false claims** checked against CoinGecko and Solana RPC;
 - **tokens you cannot exit**: a ~$20 test sale back to SOL is quoted on Jupiter and compared with the CoinGecko price — no route means HOLD, losing more than 50% means BLOCK (hidden fee or honeypot);
+- **a brand-new website**: the registration date of the domain in the token's links (RDAP) — under 30 days old means HOLD (bonkcoin.com: 1,457 days);
 - **extreme holder concentration**: the 10 largest accounts (`getTokenLargestAccounts`) holding over 90% of supply means HOLD (pool and launch-curve accounts are included, so only extreme values count). If the public RPC rate-limits this optional check, it is listed under `optional_checks_unavailable` and never worsens the verdict;
 - unsafe off-chain links: only `https`, no redirects, no private, local or carrier-NAT addresses — including IPv4 hidden inside IPv6 (`::ffff:`, 6to4, Teredo) — and a 64 KB limit; the firewall cannot be used to reach your internal network.
 
@@ -70,7 +71,7 @@ The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built 
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.
 
-Tests: `pytest` — **71 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
+Tests: `pytest` — **72 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
 ## How Coingecko API is used
 
