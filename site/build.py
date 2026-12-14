@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 import html
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -140,6 +141,27 @@ document.getElementById('run').onclick = scan;
 def build(watch: Path | None = None) -> Path:
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     st, attack_rows = attacks_table()
+    swap_rows = []
+    try:
+        if os.environ.get("PDFW_SITE_OFFLINE"):
+            raise RuntimeError("offline build (tests)")
+        from pdfw.swap import check_swap, jupiter_quote
+        SOL, USDC = "So11111111111111111111111111111111111111112", "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+        live = check_swap(SOL, USDC, 1.0, check_output_token=False)
+        spoof = check_swap(SOL, USDC, 1.0, check_output_token=False,
+                           quote_fn=lambda i, o, raw: {**jupiter_quote(i, o, raw), "out_amount_raw": int(jupiter_quote(i, o, raw)["out_amount_raw"] * 0.88)})
+        for label, r in (("live Jupiter quote", live), ("drill: the same quote cut by 12% (a spoofed or sandwiched route)", spoof)):
+            f = r["facts"]
+            swap_rows.append(f'<tr><td>{e(label)}</td><td class="n">{e(str(f.get("quote_out_tokens")))}</td><td class="n">{e(str(f.get("gap_vs_market_pct")))}%</td>'
+                             f'<td><span class="v {r["verdict"].lower()}">{r["verdict"]}</span></td><td class="r">{e(r["reasons"][0])}</td></tr>')
+    except Exception as ex:  # сеть недоступна — раздел честно говорит, что прогона не было
+        swap_rows.append(f'<tr><td colspan="5" class="r">live run unavailable at build time: {e(str(ex)[:120])}</td></tr>')
+    swap_sec = f"""<h2 id="swap">Check a swap before signing</h2>
+<p class="mut"><code>check_swap</code> (MCP tool and <code>pdfw swap</code>) compares the Jupiter quote with the CoinGecko market price of both tokens and runs the firewall on the token the agent would receive. It blocks a quote worse than the market by more than 2%, a price impact above 3%, or a poisoned token; a missing price means HOLD, never ALLOW. Run at build time, 1 SOL → USDC:</p>
+<div class="tw"><table><thead><tr><th>quote</th><th>USDC out</th><th>gap vs CoinGecko</th><th>verdict</th><th>reason</th></tr></thead><tbody>
+{"".join(swap_rows)}
+</tbody></table></div>
+"""
     d_att = json.loads((ROOT / "attacks" / "attacks.json").read_text(encoding="utf-8"))
     rc = evaluate(d_att["attacks"][0]["raw"])          # вердикт по A01 с квитанцией, подписанной при сборке
     rc_id, rc_verdict = d_att["attacks"][0]["id"], rc["verdict"]
@@ -208,7 +230,7 @@ def build(watch: Path | None = None) -> Path:
 </tbody></table></div>
 
 {wsec}
-{rsec}<h2>Research sweep of brand-new Solana pools, 14 Dec 2026</h2>
+{swap_sec}{rsec}<h2>Research sweep of brand-new Solana pools, 14 Dec 2026</h2>
 <p class="mut">Every base token of the newest pools from GeckoTerminal: on-chain mint and Metaplex or Token-2022 metadata, the off-chain JSON, the GeckoTerminal description — all scanned with the same code. {sw['tokens']} tokens, {sw['fields']} text fields, pools created {e(sw['first'][:16].replace('T', ' '))} – {e(sw['last'][:16].replace('T', ' '))} UTC; {sw['t2022']} of them are Token-2022, where metadata lives in the mint itself, not in Metaplex. Tokens flagged: <b>{sw['flagged']}</b>. One window is a measurement, not proof that the attack does not exist. Raw data: <a href="{REPO}/blob/main/research/new_pools_scan.jsonl">new_pools_scan.jsonl</a>, method: <a href="{REPO}/blob/main/research/SWEEP.md">SWEEP.md</a>.</p>
 <div class="tw"><table><thead><tr><th>pool created (UTC)</th><th>token</th><th>program</th><th>fields</th><th>risk</th><th>result</th></tr></thead><tbody>
 {sweep_rows}

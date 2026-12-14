@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+import os
+os.environ["PDFW_SITE_OFFLINE"] = "1"   # тесты сборки сайта не ходят в сеть
 
 
 def test_site_builds_with_real_numbers():

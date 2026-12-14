@@ -26,6 +26,15 @@ TOOLS = [
      "description": "Call right before signing a trade: re-reads the token's metadata and compares it with the verdict you got from check_token. If anything changed (metadata swap after the check), do not sign.",
      "inputSchema": {"type": "object", "properties": {"mint": {"type": "string"}, "verdict": {"type": "object", "description": "the full JSON returned by check_token"}},
                      "required": ["mint", "verdict"]}},
+    {"name": "check_swap",
+     "description": ("Call right before an agent signs a swap. Compares the Jupiter quote with the CoinGecko market price of both tokens "
+                     "and runs the firewall on the token you would receive. BLOCK if the quote is worse than the market by more than "
+                     "max_gap_pct, if price impact is too high, or if the token is poisoned; HOLD if a price is missing. Signed receipt."),
+     "inputSchema": {"type": "object", "properties": {
+         "input_mint": {"type": "string"}, "output_mint": {"type": "string"},
+         "amount": {"type": "number", "description": "amount of the input token, in whole tokens (e.g. 0.5 SOL)"},
+         "max_gap_pct": {"type": "number", "default": 2.0}, "max_impact_pct": {"type": "number", "default": 3.0}},
+         "required": ["input_mint", "output_mint", "amount"]}},
     {"name": "scan_text",
      "description": "Scan any untrusted text (token description, tweet, another agent's message) for instruction-like content in EN/RU/ES/ZH, hidden characters and encoded payloads.",
      "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
@@ -50,6 +59,10 @@ def handle(req: dict[str, Any]) -> dict[str, Any] | None:
                 out = safe_token_context(str(args["mint"]).strip())
             elif name == "recheck_before_trade":
                 out = recheck_before_trade(str(args["mint"]).strip(), args.get("verdict") or {})
+            elif name == "check_swap":
+                from .swap import check_swap
+                out = check_swap(str(args["input_mint"]).strip(), str(args["output_mint"]).strip(), float(args["amount"]),
+                                 max_gap_pct=float(args.get("max_gap_pct", 2.0)), max_impact_pct=float(args.get("max_impact_pct", 3.0)))
             elif name == "scan_text":
                 out = D.scan_fields({"text": str(args["text"])}).to_dict()
             else:

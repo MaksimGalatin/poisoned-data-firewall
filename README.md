@@ -33,6 +33,8 @@ Researchers at Princeton showed in 2025 (*AI Agents in Cryptoland*, arXiv:2503.1
 
 `scan_text(text)` checks any untrusted text — a tweet, another agent's message — the same way.
 
+`check_swap(input_mint, output_mint, amount)` is the last gate before an agent signs a trade: it compares the **Jupiter** quote with the **CoinGecko** market price of both tokens (CoinGecko `simple/token_price`, GeckoTerminal as fallback) and runs the firewall on the token the agent would receive. It returns **BLOCK** when the quote is worse than the market by more than `max_gap_pct` (2% by default — a spoofed or sandwiched route), when price impact is above 3% (a thin pool), or when the received token is poisoned; **HOLD** when a price is missing or the quote is too good to be true. The verdict carries the same signed receipt. CLI: `pdfw swap <input_mint> <output_mint> <amount>` exits 0 / 1 / 2 for ALLOW / HOLD / BLOCK, so a bot can gate its own trades. Offline tests: [`tests/test_swap.py`](tests/test_swap.py).
+
 ### What it catches
 
 - instruction overrides, fake system messages, fake "owner approved" claims, money commands, unlimited approvals, seed-phrase requests, fake tool calls — in **English, Russian, Spanish and Chinese**;

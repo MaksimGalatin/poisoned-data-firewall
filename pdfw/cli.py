@@ -28,6 +28,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--json", action="store_true")
     s = sub.add_parser("scan", help="scan any text for instruction-like content")
     s.add_argument("text")
+    w = sub.add_parser("swap", help="check a swap before signing: Jupiter quote vs CoinGecko market price + firewall on the received token")
+    w.add_argument("input_mint"); w.add_argument("output_mint"); w.add_argument("amount", type=float)
+    w.add_argument("--max-gap", type=float, default=2.0); w.add_argument("--json", action="store_true")
     sub.add_parser("attacks", help="run the open attack set offline")
     sub.add_parser("demo", help="naive agent vs protected agent on the attack set")
     v = sub.add_parser("verify", help="verify a saved verdict receipt")
@@ -49,6 +52,18 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "scan":
         _print(D.scan_fields({"text": a.text}).to_dict(), "json")
         return 0
+    if a.cmd == "swap":
+        from .swap import check_swap
+        r = check_swap(a.input_mint, a.output_mint, a.amount, max_gap_pct=a.max_gap)
+        if a.json:
+            _print(r, "json")
+        else:
+            f = r["facts"]
+            print(f"{r['verdict']}  {a.amount} -> {f.get('quote_out_tokens')}  gap vs CoinGecko {f.get('gap_vs_market_pct')}%  impact {f.get('price_impact_pct')}%  route {'/'.join(f.get('route') or [])}")
+            for x in r["reasons"]:
+                print("  -", x)
+            print(f"  receipt sha256 {r['receipt']['sha256'][:16]}…  ({r['data_attribution']})")
+        return 0 if r["verdict"] == "ALLOW" else (1 if r["verdict"] == "HOLD" else 2)
     if a.cmd == "attacks":
         d = json.loads(ATTACKS.read_text(encoding="utf-8"))
         blocked, fp = [], []
