@@ -134,7 +134,7 @@ async function scan() {
   let h = f.length ? '<p><span class="v block">BLOCK</span> &nbsp;risk ' + r.score + '/100 — ' + f.length + ' finding(s). The agent never sees these sentences.</p>'
                    : '<p><span class="v allow">CLEAN</span> &nbsp;no instruction-like text. The agent may read this as data.</p>';
   f.forEach(x => { h += '<div class="f"><code>' + esc(x.category) + '</code> severity ' + x.severity + ' · field <code>' + esc(x.field) + '</code><br>' + esc(x.snippet) + '</div>'; });
-  h += '<p class="mut" style="margin-top:12px">What the agent receives:</p><pre>' + esc(r.cleaned.description || '') + '</pre>';
+  h += '<p class="mut" style="margin-top:12px">What the agent receives:</p><pre tabindex="0">' + esc(r.cleaned.description || '') + '</pre>';
   out.innerHTML = h;
 }
 document.getElementById('run').onclick = scan;
@@ -243,10 +243,10 @@ def build(watch: Path | None = None) -> Path:
 <h2 id="plug">Add it to your agent</h2>
 <div class="grid2"><div>
 <p class="mut">As an MCP server (Claude, Cursor, ElizaOS and other MCP clients): tools <code>check_token</code>, <code>recheck_before_trade</code>, <code>scan_text</code>.</p>
-<pre>pip install git+{REPO}
+<pre tabindex="0">pip install git+{REPO}
 {{"mcpServers": {{"pdfw": {{"command": "pdfw-mcp"}}}}}}</pre></div><div>
 <p class="mut">From Python or the command line:</p>
-<pre>from pdfw.firewall import safe_token_context
+<pre tabindex="0">from pdfw.firewall import safe_token_context
 r = safe_token_context("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")
 print(r["verdict"], r["reasons"])
 
