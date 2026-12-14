@@ -18,7 +18,7 @@ import struct
 import time
 import urllib.parse
 import urllib.request
-from typing import Any
+from typing import Any, Callable
 
 CG_PUBLIC = "https://api.coingecko.com/api/v3"
 CG_PRO = "https://pro-api.coingecko.com/api/v3"
@@ -259,7 +259,10 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def offchain_json(uri: str) -> dict[str, Any] | None:
+BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+
+def offchain_json(uri: str, ua: str | None = None) -> dict[str, Any] | None:
     """Загружает JSON метаданных по ссылке из токена. Небезопасные ссылки не открываются вовсе."""
     if not uri:
         return None
@@ -268,7 +271,7 @@ def offchain_json(uri: str) -> dict[str, Any] | None:
         return {"_blocked": f"unsafe uri: {uri[:120]}"}
     opener = urllib.request.build_opener(_NoRedirect)
     try:
-        with opener.open(urllib.request.Request(uri, headers={"User-Agent": UA, "Accept": "application/json"}), timeout=15) as r:
+        with opener.open(urllib.request.Request(uri, headers={"User-Agent": ua or UA, "Accept": "application/json"}), timeout=15) as r:
             body = r.read(MAX_OFFCHAIN + 1)
     except Exception as e:
         return {"_error": str(e)[:200]}
@@ -295,6 +298,74 @@ def largest_holders(mint: str) -> dict[str, Any] | None:
         return None
     amounts = [float(a.get("uiAmount") or 0) for a in accs]
     return {"top1_pct": round(100 * amounts[0] / total, 2), "top10_pct": round(100 * sum(amounts) / total, 2), "accounts": len(accs)}
+
+
+def _tx_mints_created(tx: dict[str, Any]) -> list[str]:
+    """Адреса токенов, созданных в транзакции: инструкции initializeMint / initializeMint2 (и во вложенных)."""
+    if not tx:
+        return []
+    msg = ((tx.get("transaction") or {}).get("message") or {})
+    ins = list(msg.get("instructions") or [])
+    for inner in ((tx.get("meta") or {}).get("innerInstructions") or []):
+        ins.extend(inner.get("instructions") or [])
+    out = []
+    for i in ins:
+        pr = i.get("parsed") if isinstance(i, dict) else None
+        if isinstance(pr, dict) and str(pr.get("type", "")).startswith("initializeMint"):
+            m = (pr.get("info") or {}).get("mint")
+            if m:
+                out.append(m)
+    return out
+
+
+def _tx(sig: str) -> dict[str, Any] | None:
+    return rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 1, "commitment": "confirmed"}])
+
+
+def creator_history(mint: str, *, max_pages: int = 3, scan: int = 40, dead_check: int = 5,
+                    pool_fn: Callable[[str], dict[str, Any] | None] | None = None) -> dict[str, Any] | None:
+    """История создателя токена. Создатель — тот, кто заплатил за самую раннюю транзакцию токена.
+    Смотрим его последние транзакции: какие ещё токены он создал и живы ли их пулы (ликвидность по GeckoTerminal).
+    У токена с длинной историей (больше max_pages×1000 транзакций) создателя не ищем: это не свежий запуск."""
+    before, oldest = None, None
+    for _ in range(max_pages):
+        params: dict[str, Any] = {"limit": 1000, "commitment": "confirmed"}
+        if before:
+            params["before"] = before
+        page = rpc("getSignaturesForAddress", [mint, params]) or []
+        if not page:
+            break
+        oldest = page[-1]
+        before = oldest["signature"]
+        if len(page) < 1000:
+            break
+    else:
+        return {"checked": False, "reason": "long history: not a fresh launch"}
+    if not oldest:
+        return None
+    first = _tx(oldest["signature"]) or {}
+    keys = ((first.get("transaction") or {}).get("message") or {}).get("accountKeys") or []
+    creator = (keys[0].get("pubkey") if keys and isinstance(keys[0], dict) else (keys[0] if keys else None))
+    if not creator:
+        return None
+    sigs = rpc("getSignaturesForAddress", [creator, {"limit": 1000, "commitment": "confirmed"}]) or []
+    times = [s.get("blockTime") for s in sigs if s.get("blockTime")]
+    age_days = round((time.time() - min(times)) / 86400, 2) if times and len(sigs) < 1000 else None
+    created: list[str] = []
+    for s in sigs[:scan]:
+        try:
+            created += [m for m in _tx_mints_created(_tx(s["signature"]) or {}) if m != mint and m not in created]
+        except SourceError:
+            break
+    pool_fn = pool_fn or geckoterminal_token
+    dead = checked = 0
+    for m in created[:dead_check]:
+        g = pool_fn(m)
+        checked += 1
+        if not g or (g.get("total_reserve_in_usd") or 0) < 100:
+            dead += 1
+    return {"checked": True, "creator": creator, "creator_tx_count": len(sigs), "creator_wallet_age_days": age_days,
+            "other_tokens_created": len(created), "dead_checked": checked, "dead": dead, "scanned_txs": min(scan, len(sigs))}
 
 
 def domain_age_days(url: str) -> dict[str, Any] | None:

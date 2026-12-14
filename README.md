@@ -75,7 +75,7 @@ The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built 
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.
 
-Tests: `pytest` — **85 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
+Tests: `pytest` — **91 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
 ## How Coingecko API is used
 
@@ -143,6 +143,13 @@ python examples/agent_loop.py 10      # finds new Solana pools, checks every tok
 ```
 
 Tools: `check_token`, `check_tokens` (up to 25 mints in one call), `recheck_before_trade`, `check_swap`, `scan_text`. Every verdict carries `summary_for_model` — at most 280 characters with the verdict and reasons and none of the creator's text, safe to put into a model's context. Invalid addresses are refused before any network call, and the server allows 30 calls a minute so a looping agent cannot hammer it.
+
+## For the agent's owner, for chat, for ElizaOS
+
+- **`pdfw explain <mint | verdict.json>`** prints a plain-language report: what was found, what each finding means, what the agent should do, where every fact came from and the receipt to verify.
+- **Telegram bot:** `TELEGRAM_BOT_TOKEN=… python -m pdfw.telegram_bot` — send a mint, get ALLOW / HOLD / BLOCK with reasons (the token comes only from the environment; the bot never buys or signs).
+- **ElizaOS action:** `integrations/elizaos/pdfwAction.mjs` adds `CHECK_SOLANA_TOKEN`; it runs the local `pdfw` CLI and returns only `summary_for_model`, never the creator's text. Tested in CI with `node integrations/elizaos/test_action.mjs`.
+- **More checks:** the token's external JSON is fetched a second time as a browser — different text for a browser than for a checker is **cloaking** (HOLD); the **creator's history** (fee payer of the token's first transaction, wallet age, other tokens launched in their last 40 transactions and how many of them are dead) holds serial launchers; swap **routes** are checked against Jupiter's venue registry and the agent's `allow_venues` / `deny_venues` policy, and more than 4 hops is a HOLD.
 
 ## Screenshots
 

@@ -26,6 +26,38 @@ def jupiter_quote(input_mint: str, output_mint: str, amount_raw: int, slippage_b
             "route": [((x.get("swapInfo") or {}).get("label") or "?") for x in d.get("routePlan") or []]}
 
 
+@functools.lru_cache(maxsize=1)
+def jupiter_venues() -> frozenset[str]:
+    """Реестр площадок Jupiter (program-id-to-label): названия всех программ, через которые Jupiter умеет вести маршрут."""
+    d = S._get_json("https://lite-api.jup.ag/swap/v1/program-id-to-label")
+    return frozenset(str(v) for v in (d or {}).values()) if isinstance(d, dict) else frozenset()
+
+
+def route_check(route: list[str], pol: dict[str, Any], venues_fn: Callable[[], frozenset] = jupiter_venues) -> tuple[str, list[str]]:
+    """Белый список маршрута: площадка из запрета политики — BLOCK; площадка вне списка разрешённых или вне реестра
+    Jupiter — HOLD; больше 4 шагов — HOLD (каждый шаг — ещё одна программа, которой доверяют деньги)."""
+    deny, allow = set(pol.get("deny_venues") or []), set(pol.get("allow_venues") or [])
+    bad = [v for v in route if v in deny]
+    if bad:
+        return "BLOCK", [f"the route goes through {', '.join(bad)}, a venue on the agent's deny list (policy)"]
+    out: list[str] = []
+    if allow:
+        outside = [v for v in route if v not in allow]
+        if outside:
+            out.append(f"the route uses {', '.join(outside)}, outside the agent's allowed venues (policy)")
+    else:
+        try:
+            reg = venues_fn()
+        except Exception:
+            reg = frozenset()
+        unknown = [v for v in route if reg and v not in reg]
+        if unknown:
+            out.append(f"the route uses {', '.join(unknown)}, which is not in Jupiter's venue registry")
+    if len(route) > 4:
+        out.append(f"the route has {len(route)} hops: every hop is another program trusted with the funds")
+    return ("HOLD" if out else "ALLOW"), out
+
+
 @functools.lru_cache(maxsize=256)
 def usd_price(mint: str) -> tuple[float | None, str]:
     """Цена токена в долларах: сначала CoinGecko по адресу контракта, затем GeckoTerminal (onchain-данные CoinGecko)."""
@@ -60,7 +92,7 @@ def load_policy(path: str | None = None) -> dict[str, Any]:
     Меняет поведение агента без правки кода; чего нет в файле — берётся по умолчанию."""
     import json
     from pathlib import Path
-    pol = {"max_trade_usd": None, "max_gap_pct": 2.0, "max_impact_pct": 3.0, "deny_mints": [], "allow_mints": []}
+    pol = {"max_trade_usd": None, "max_gap_pct": 2.0, "max_impact_pct": 3.0, "deny_mints": [], "allow_mints": [], "allow_venues": [], "deny_venues": []}
     p = path or os.environ.get("PDFW_POLICY", "")
     if p and Path(p).is_file():
         pol.update(json.loads(Path(p).read_text(encoding="utf-8")))
@@ -72,7 +104,8 @@ def check_swap(input_mint: str, output_mint: str, amount: float, *, max_gap_pct:
                check_output_token: bool = True,
                quote_fn: Callable[..., dict] = jupiter_quote, price_fn: Callable[[str], tuple] = usd_price,
                decimals_fn: Callable[[str], int | None] | None = None,
-               token_check_fn: Callable[[str], dict] | None = None) -> dict[str, Any]:
+               token_check_fn: Callable[[str], dict] | None = None,
+               venues_fn: Callable[[], frozenset] | None = None) -> dict[str, Any]:
     """Вердикт ALLOW / HOLD / BLOCK для обмена amount (в целых токенах) input_mint → output_mint, с подписанной квитанцией."""
     pol = policy or load_policy()
     max_gap_pct = pol["max_gap_pct"] if max_gap_pct is None else max_gap_pct
@@ -107,6 +140,12 @@ def check_swap(input_mint: str, output_mint: str, amount: float, *, max_gap_pct:
     if pol.get("max_trade_usd") and p_in and amount * p_in > float(pol["max_trade_usd"]):
         verdict = "BLOCK"
         reasons.append(f"trade size ${amount * p_in:,.2f} is above the agent's limit ${float(pol['max_trade_usd']):,.2f} (policy)")
+    rv, rr = route_check(q.get("route") or [], pol, venues_fn=venues_fn or jupiter_venues)
+    if rv == "BLOCK":
+        verdict = "BLOCK"
+    elif rv == "HOLD" and verdict == "ALLOW":
+        verdict = "HOLD"
+    reasons += rr
     if q["price_impact_pct"] > max_impact_pct:
         verdict = "BLOCK"
         reasons.append(f"price impact {q['price_impact_pct']:.2f}% is above {max_impact_pct}%: the pool is too thin for this size")

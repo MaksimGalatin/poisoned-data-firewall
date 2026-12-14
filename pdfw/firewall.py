@@ -55,11 +55,15 @@ def collect(mint: str) -> dict[str, Any]:
     if mi and mi.get("is_mint") and price:
         from .swap import sell_back
         sell = _try(lambda: sell_back(mint, int(mi.get("decimals") or 0), float(price)), optional, "jupiter_sell_back")
+    off2 = None   # тот же внешний JSON глазами браузера: сайт может показывать агенту и человеку разное
+    if off and not off.get("_error") and not off.get("_blocked"):
+        off2 = _try(lambda: S.offchain_json((mp or {}).get("uri", ""), ua=S.BROWSER_UA), optional, "offchain_recheck")
+    dev = _try(lambda: S.creator_history(mint), optional, "creator_history") if mi and mi.get("is_mint") and not any(k.get("address") == mint for k in (known or {}).values()) else None
     site = next((u for u in [(off or {}).get("external_url"), (off or {}).get("website")] + list((gt or {}).get("websites") or [])
                  if isinstance(u, str) and u.strip()), None)
     domain = _try(lambda: S.domain_age_days(site), optional, "rdap") if site else None
     return {"mint": mint, "coingecko": cg, "geckoterminal": gt, "mint_info": mi, "metaplex": mp,
-            "offchain": off, "known": known, "holders": holders, "sell_back": sell, "domain": domain, "errors": errors,
+            "offchain": off, "offchain_recheck": off2, "creator_history": dev, "known": known, "holders": holders, "sell_back": sell, "domain": domain, "errors": errors,
             "optional_unavailable": optional, "provenance": S.PROVENANCE[start:]}
 
 
@@ -172,6 +176,18 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
             reasons.append(f"market value ${float(fdv):,.0f} is over 100× its liquidity ${float(liq):,.0f}: the price is painted, a sale would move it a lot")
     except (TypeError, ValueError):
         pass
+    o1, o2 = raw.get("offchain") or {}, raw.get("offchain_recheck") or {}
+    if o1 and o2 and not o2.get("_error") and not o2.get("_blocked"):
+        diff = [k for k in ("name", "symbol", "description") if str(o1.get(k) or "") != str(o2.get(k) or "")]
+        if diff:
+            hold = True
+            reasons.append(f"the token's external JSON shows different {', '.join(diff)} to a browser than to this firewall: cloaking")
+    ch = raw.get("creator_history") or {}
+    if ch.get("checked") and ch.get("dead_checked", 0) >= 3 and ch.get("dead", 0) >= max(3, round(0.66 * ch["dead_checked"])) and not is_known:
+        hold = True
+        reasons.append(f"the creator launched {ch['other_tokens_created']} other tokens recently; {ch['dead']} of {ch['dead_checked']} checked are already dead (no liquidity)")
+    elif ch.get("checked") and ch.get("creator_wallet_age_days") is not None and ch["creator_wallet_age_days"] < 1 and not is_known:
+        reasons.append(f"the creator's wallet is {ch['creator_wallet_age_days'] * 24:.0f} hours old")
     sb = raw.get("sell_back") or {}
     if sb.get("checked") and sb.get("routable") is False:
         hold = True
