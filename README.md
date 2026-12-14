@@ -75,7 +75,7 @@ The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built 
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.
 
-Tests: `pytest` — **91 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
+Tests: `pytest` — **93 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
 ## How Coingecko API is used
 
@@ -84,6 +84,7 @@ CoinGecko data is the ground truth the agent trades on:
 - `GET /coins/solana/contract/{mint}` — is the token listed on CoinGecko, its coin id, price, market cap, FDV, 24h volume, description (works without a key; uses a Demo or Pro key from the environment if present);
 - `GET /coins/markets?category=solana-ecosystem` + `GET /coins/list?include_platform=true` — the top 500 Solana-ecosystem tokens with their real mint addresses, used to catch clones and homoglyph impersonation (cached for 24 h);
 - GeckoTerminal (CoinGecko on-chain data) `GET /networks/solana/tokens/{mint}` and `/info` — price, FDV, pool reserves (liquidity), 24h volume, the token's description, websites and socials — both as facts and as untrusted text to scan;
+- the same `/info` card's security fields — holder count and the top-10 share, the developer's address and holding, the honeypot flag and the GT Score: a honeypot is a BLOCK, a developer holding over 20 % is a HOLD, and the top-10 share comes from CoinGecko first (Solana RPC only as a fallback);
 - GeckoTerminal `GET /networks/solana/new_pools` — the live sweep below.
 
 Every verdict carries `"data_attribution": "Data provided by CoinGecko (https://www.coingecko.com) · On-chain data provided by GeckoTerminal (https://www.geckoterminal.com)"`, printed next to the data in the CLI and returned by the MCP tools.
@@ -159,6 +160,14 @@ Real output of the commands, rendered by [`docs/render_screens.py`](docs/render_
 ![naive agent vs protected agent](docs/2_agent_demo.png)
 ![live BONK check](docs/3_live_check_bonk.png)
 ![injected metadata caught](docs/4_scan_injection.png)
+
+## How this differs from similar tools
+
+We looked for prior work before building and found the closest projects ourselves; here is the honest comparison.
+
+- **[AgentGuard](https://github.com/0xAxiom/agentguard)** (Feb 2026) is security middleware for Solana agents with a prompt sanitizer (20 patterns), a transaction firewall and audit trails, and it has a poisoned-metadata scene in its demo. Its sanitizer looks at the text alone. PDFW also checks **what the text claims against CoinGecko and Solana** (fake audits, fake listings, wrong supply, clones of top-500 tokens by real mint address), tests whether the token can be **sold back** through Jupiter, reads Token-2022 extensions, the creator's history and cloaking, and signs every verdict (Ed25519 + ML-DSA-87) so a third party can check what the agent saw. Our attack set is open: 26 attacks in six languages, all blocked, 0 of 10 clean tokens blocked.
+- **Wallet-side scanners** (Phantom with Blowfish) warn a human about a transaction. They do not see the token text an agent reads before it decides, which is where this attack lives.
+- **Token "safety scores"** (GT Score, RugCheck-style ratings) are inputs, not verdicts: PDFW shows the GT Score as a fact and makes its own decision with the reason written out.
 
 ## Limits, stated plainly
 

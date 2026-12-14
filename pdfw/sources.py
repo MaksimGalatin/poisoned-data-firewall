@@ -113,6 +113,12 @@ def geckoterminal_token(mint: str) -> dict[str, Any] | None:
         "websites": (a.get("websites") or [])[:5],
         "twitter_handle": a.get("twitter_handle"), "telegram_handle": a.get("telegram_handle"),
         "coingecko_coin_id": a.get("coingecko_coin_id"), "gt_score": a.get("gt_score"),
+        # карточка безопасности CoinGecko onchain: держатели, разработчик, honeypot
+        "holders_count": ((a.get("holders") or {}).get("count")),
+        "holders_top10_pct": _f(((a.get("holders") or {}).get("distribution_percentage") or {}).get("top_10")),
+        "developer_address": a.get("developer_address"),
+        "developer_holding_pct": _f(a.get("developer_holding_percentage")),
+        "is_honeypot": a.get("is_honeypot"), "gt_verified": a.get("gt_verified"),
         "price_usd": _f(t.get("price_usd")), "fdv_usd": _f(t.get("fdv_usd")),
         "market_cap_usd": _f(t.get("market_cap_usd")),
         "total_reserve_in_usd": _f(t.get("total_reserve_in_usd")),

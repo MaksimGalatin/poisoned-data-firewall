@@ -29,6 +29,8 @@ PLAIN = [
     ("not a valid Solana address", "The address is not a valid Solana token address."),
     ("mutable", "The creator can still change the name and description after your check: re-check right before the trade (recheck_before_trade)."),
     ("not listed on coingecko", "CoinGecko does not list this token, so its price and history cannot be confirmed by an independent source."),
+    ("honeypot", "CoinGecko's own on-chain data marks this token as a honeypot: buyers cannot sell."),
+    ("developer's wallet", "The person who launched the token still holds a large share and can dump it on buyers at any moment."),
     ("deny list", "Your own policy forbids this token or venue."),
     ("route", "The swap route passes through a venue outside your allowed list or Jupiter's registry."),
 ]

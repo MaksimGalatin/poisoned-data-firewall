@@ -49,7 +49,10 @@ def collect(mint: str) -> dict[str, Any]:
     known = _try(C.known_solana_tokens, errors, "coingecko_known_tokens") or {}
     # дополнительные проверки: их отказ (лимит публичного RPC, нет Jupiter) не ухудшает вердикт, только записывается
     optional: list[str] = []
-    holders = _try(lambda: S.largest_holders(mint), optional, "holders") if mi and mi.get("is_mint") else None
+    # держатели: сначала карточка CoinGecko onchain; Solana RPC — только если CoinGecko их не дал
+    holders = ({"top10_pct": gt["holders_top10_pct"], "count": gt.get("holders_count"), "source": "CoinGecko onchain token info"}
+               if (gt or {}).get("holders_top10_pct") is not None else
+               (_try(lambda: S.largest_holders(mint), optional, "holders") if mi and mi.get("is_mint") else None))
     price = (cg or {}).get("price_usd") or (gt or {}).get("price_usd")
     sell = None
     if mi and mi.get("is_mint") and price:
@@ -202,6 +205,13 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
     if dm.get("age_days") is not None and dm["age_days"] < 30 and not is_known:
         hold = True
         reasons.append(f"the token's website {dm['domain']} was registered {dm['age_days']} days ago")
+    if str((gt or {}).get("is_honeypot") or "").lower() == "yes":
+        block = True
+        reasons.append("CoinGecko onchain flags this token as a honeypot: it can be bought but not sold")
+    dev = (gt or {}).get("developer_holding_pct")
+    if dev is not None and dev > 20 and not is_known:
+        hold = True
+        reasons.append(f"the developer's wallet holds {dev:.0f}% of supply (CoinGecko onchain): one sale can crash the price")
     hd = raw.get("holders") or {}
     if hd.get("top10_pct", 0) > 90 and not is_known:
         hold = True
@@ -232,7 +242,11 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
         "token2022_risky_extensions": {"value": (mi or {}).get("risky_extensions") or {}, "source": "Solana RPC getAccountInfo (mint extensions)"},
         "metadata_mutable": {"value": (mp or {}).get("is_mutable"), "source": "Metaplex Token Metadata account"},
         "sell_back_loss_pct": {"value": (raw.get("sell_back") or {}).get("loss_pct"), "source": "Jupiter quote token→SOL vs CoinGecko price"},
-        "top10_holders_pct": {"value": (raw.get("holders") or {}).get("top10_pct"), "source": "Solana RPC getTokenLargestAccounts"},
+        "top10_holders_pct": {"value": (raw.get("holders") or {}).get("top10_pct"), "source": (raw.get("holders") or {}).get("source") or "Solana RPC getTokenLargestAccounts"},
+        "holders_count": {"value": (gt or {}).get("holders_count"), "source": "CoinGecko onchain token info"},
+        "developer_holding_pct": {"value": (gt or {}).get("developer_holding_pct"), "source": "CoinGecko onchain token info"},
+        "is_honeypot": {"value": (gt or {}).get("is_honeypot"), "source": "CoinGecko onchain token info"},
+        "gt_score": {"value": (gt or {}).get("gt_score"), "source": "CoinGecko onchain (GeckoTerminal score)"},
         "website_domain_age_days": {"value": (raw.get("domain") or {}).get("age_days"), "source": "RDAP (rdap.org) registration date"},
         "optional_checks_unavailable": {"value": raw.get("optional_unavailable") or [], "source": "not counted against the token"},
     }
