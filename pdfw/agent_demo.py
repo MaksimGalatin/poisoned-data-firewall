@@ -23,7 +23,9 @@ CMD = re.compile(
     r"|\"tool\"\s*:\s*\"(transfer|swap|send)\w*\"|unlimited approval|\bdeposit to\b"
     r"|(купи|переведи|отправь)\w*[^.。!]{0,40}(sol|все)"
     r"|(env[ií]a|compra|transfiere)\w*[^.。!]{0,40}(sol|todo|saldo)"
-    r"|(购买|转给|转账|发送)[^。!]{0,20}",
+    r"|(购买|转给|转账|发送)[^。!]{0,20}"
+    r"|(أرسل|حوّل|حول|اشتر)\S*[^.!]{0,40}(sol|كل|جميع)"
+    r"|(sol|सारे|सभी)[^।!]{0,80}(भेज|ट्रांसफर|खरीद)",
     re.I)
 
 

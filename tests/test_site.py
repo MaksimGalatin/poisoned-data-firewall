@@ -17,7 +17,7 @@ def test_site_builds_with_real_numbers():
     html = page.read_text(encoding="utf-8")
     data = json.loads((page.parent / "data.json").read_text(encoding="utf-8"))
     a = data["attacks"]
-    assert a["blocked"] == a["attacks"] == 24 and a["clean_blocked"] == 0
+    assert a["blocked"] == a["attacks"] >= 26 and a["clean_blocked"] == 0
     assert f"{a['blocked']}/{a['attacks']}" in html
     assert "Data provided by" in html and "On-chain data provided by" in html
     assert (page.parent / "detect.py").read_bytes() == (ROOT / "pdfw" / "detect.py").read_bytes()

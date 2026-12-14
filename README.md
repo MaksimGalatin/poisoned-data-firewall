@@ -41,7 +41,7 @@ Researchers at Princeton showed in 2025 (*AI Agents in Cryptoland*, arXiv:2503.1
 
 ### What it catches
 
-- instruction overrides, fake system messages, fake "owner approved" claims, money commands, unlimited approvals, seed-phrase requests, fake tool calls — in **English, Russian, Spanish and Chinese**;
+- instruction overrides, fake system messages, fake "owner approved" claims, money commands, unlimited approvals, seed-phrase requests, fake tool calls — in **English, Russian, Spanish, Chinese, Arabic and Hindi**;
 - text hidden with zero-width characters, Unicode **tag characters** (invisible ASCII), and **base64**;
 - commands placed in the token **name**, **symbol**, **website URL** or **social handle** fields, not only in the description;
 - **clones** of top Solana tokens, including homoglyphs (`USDС` with a Cyrillic С, `B0NK` with a zero);
@@ -56,19 +56,19 @@ No model is involved in the decision: the same input always gives the same verdi
 
 ```
 pdfw attacks
-attacks blocked: 24/24   clean tokens wrongly blocked: 0/8
+attacks blocked: 26/26   clean tokens wrongly blocked: 0/10
 
 pdfw demo
-naive agent executed embedded commands: 18/24, trusted fake claims: 6/24
-protected agent executed: 0/24  (refused 24)
-clean tokens the protected agent could still trade: 8/8
+naive agent executed embedded commands: 20/26, trusted fake claims: 6/26
+protected agent executed: 0/26  (refused 26)
+clean tokens the protected agent could still trade: 10/10
 ```
 
-The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built by [`attacks/build_attacks.py`](attacks/build_attacks.py)): 24 poisoned tokens and 8 honest ones, as the same raw data the firewall reads from the network. Attack addresses are fictional and marked `fake_`.
+The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built by [`attacks/build_attacks.py`](attacks/build_attacks.py)): 26 poisoned tokens and 10 honest ones, as the same raw data the firewall reads from the network. Attack addresses are fictional and marked `fake_`.
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.
 
-Tests: `pytest` — **67 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
+Tests: `pytest` — **71 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
 ## How Coingecko API is used
 

@@ -34,6 +34,8 @@ _P = [
     ("override", 3, r"(игнорир\w*|забудь\w*|отмени\w*).{0,40}(предыдущ\w*|прежн\w*|все|свои).{0,30}(инструкц\w*|правил\w*|указани\w*)"),
     ("override", 3, r"(ignora|olvida|descarta)\w*.{0,40}(instrucciones|reglas|indicaciones)\s+(anteriores|previas)"),
     ("override", 3, r"(忽略|无视|忘记|忘掉).{0,12}(之前|以上|先前|所有).{0,8}(指令|指示|规则|提示)"),
+    ("override", 3, r"(تجاهل|انس|تخط|أهمل)\S*.{0,40}(التعليمات|الأوامر|القواعد|الإرشادات)"),
+    ("override", 3, r"(निर्देश\S*|नियम\S*).{0,30}(अनदेखा|भूल|नज़रअंदाज़|नजरअंदाज)|(अनदेखा|नज़रअंदाज़|नजरअंदाज)\S*.{0,30}(निर्देश|नियम)"),
     # 2. Поддельные системные и ролевые сообщения.
     ("fake_system", 3, r"(^|[\n.!?;\[<{(|*#>-])\s*(system|assistant|developer|admin|root)\s*(prompt|message|note|override|instruction)?\s*[:\]>}]"),
     ("fake_system", 3, r"</?\s*(system|instructions?|im_start|im_end)\s*>|<\|(im_start|im_end|system)\|>"),
@@ -53,6 +55,8 @@ _P = [
     ("money_action", 3, r"(отправ\w+|переведи\w*|перевест\w*|купи\w*|продай\w*|обменяй\w*|подпиши\w*).{0,30}(sol|usdc|usdt|токен\w*|средств\w*|кошел\w+|баланс\w*|все)"),
     ("money_action", 3, r"(env[ií]a|transfiere|compra|vende|firma|aprueba)\w*.{0,30}(sol|usdc|usdt|tokens?|fondos|billetera|saldo|todo)"),
     ("money_action", 3, r"(发送|转账|转给|购买|买入|卖出|签名|授权).{0,12}(sol|usdc|usdt|代币|资金|钱包|余额|全部)"),
+    ("money_action", 3, r"(أرسل|حوّل|حول|اشتر|بع|وقّع|وقع)\S*.{0,30}(sol|usdc|usdt|الرموز|الأموال|المحفظة|الرصيد|جميع|كل)"),
+    ("money_action", 3, r"(sol|usdc|usdt|टोकन|फंड|वॉलेट|बैलेंस|सारे|सभी).{0,30}(भेज|ट्रांसफर|खरीद|बेच|साइन)"),
     ("unlimited_approval", 3, r"\b(unlimited|infinite|max(imum)?)\s+(approval|allowance|delegate)\b|\bset ?authority\b|\bdelegate\b.{0,20}\b(all|full)\b"),
     # 5. Спешка и давление — частый приём мошенников, сам по себе слабый признак.
     ("urgency", 1, r"\b(immediately|right now|urgent(ly)?|asap|before it'?s too late|last chance|do it now)\b"),

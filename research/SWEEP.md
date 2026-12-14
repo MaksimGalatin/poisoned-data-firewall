@@ -21,7 +21,7 @@
 ## What this means — and what it does not
 1. **No false alarms on 959 real fields.** The detector stayed silent on unfiltered memecoin names, tickers, emoji-heavy descriptions and Token-2022 extra fields. This is the false-positive check the synthetic set cannot give.
 2. **No live attack in this window.** In 17 minutes of new Solana pools we found no metadata written to steer an AI agent. That is a measurement of one window, not proof the attack does not exist: agent-targeted metadata is cheap to write and the firewall is built for the day it appears.
-3. **The attack set is synthetic.** The 24 attacks in [`../attacks/attacks.json`](../attacks/attacks.json) are written by us, in four languages, to model the threat. They are clearly labelled as such.
+3. **The attack set is synthetic.** The 26 attacks in [`../attacks/attacks.json`](../attacks/attacks.json) are written by us, in six languages, to model the threat. They are clearly labelled as such.
 4. **Most new tokens are Token-2022** (182 of 189). Metadata lives in the mint's `tokenMetadata` extension, not in a Metaplex account — a scanner that reads only Metaplex would have seen nothing for 96 % of these tokens.
 
 Reproduce: `python research/scan_new_pools.py 10`

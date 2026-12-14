@@ -2,12 +2,15 @@ ALLOW  risk 0/100  DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
   - metadata is mutable: name and description can change after you check
   coingecko_listed: True   [CoinGecko /coins/solana/contract]
   coingecko_id: bonk   [CoinGecko]
-  price_usd: 1.87e-06   [CoinGecko / GeckoTerminal]
-  market_cap_usd: 164595483   [CoinGecko / GeckoTerminal]
-  liquidity_usd: 1253199.2955617944   [GeckoTerminal pools (CoinGecko onchain)]
-  volume_24h_usd: 12943223   [CoinGecko / GeckoTerminal]
+  price_usd: 1.83e-06   [CoinGecko / GeckoTerminal]
+  market_cap_usd: 161459040   [CoinGecko / GeckoTerminal]
+  liquidity_usd: 1252860.5569983744   [GeckoTerminal pools (CoinGecko onchain)]
+  volume_24h_usd: 13209708   [CoinGecko / GeckoTerminal]
   mint_authority: None   [Solana RPC getAccountInfo]
   freeze_authority: None   [Solana RPC getAccountInfo]
   token_program: TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA   [Solana RPC getAccountInfo]
   metadata_mutable: True   [Metaplex Token Metadata account]
-  receipt sha256 cfc5c99d2233426d…  (Data provided by CoinGecko (https://www.coingecko.com) · On-chain data provided by GeckoTerminal (https://www.geckoterminal.com))
+  sell_back_loss_pct: -0.19   [Jupiter quote token→SOL vs CoinGecko price]
+  top10_holders_pct: None   [Solana RPC getTokenLargestAccounts]
+  optional_checks_unavailable: ['holders: RPC HTTP 429']   [not counted against the token]
+  receipt sha256 4ecf220a089a5951…  (Data provided by CoinGecko (https://www.coingecko.com) · On-chain data provided by GeckoTerminal (https://www.geckoterminal.com))

@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw, ImageFont
 import os
 F = ImageFont.truetype(r"C:\Windows\Fonts\consola.ttf", 20)
 FB = ImageFont.truetype(r"C:\Windows\Fonts\consolab.ttf", 22)
-JOBS = [("1_attacks.txt", "1_attacks.png", "pdfw attacks — 24 attacks, 8 honest tokens"),
+JOBS = [("1_attacks.txt", "1_attacks.png", "pdfw attacks — 26 attacks in 6 languages, 10 honest tokens"),
         ("2_demo.txt", "2_agent_demo.png", "pdfw demo — naive agent vs protected agent"),
         ("3_check_bonk.txt", "3_live_check_bonk.png", "pdfw check — live BONK verdict with sources"),
         ("4_scan.txt", "4_scan_injection.png", "pdfw scan — injected metadata caught")]
