@@ -31,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     w = sub.add_parser("swap", help="check a swap before signing: Jupiter quote vs CoinGecko market price + firewall on the received token")
     w.add_argument("input_mint"); w.add_argument("output_mint"); w.add_argument("amount", type=float)
     w.add_argument("--max-gap", type=float, default=2.0); w.add_argument("--json", action="store_true")
+    sub.add_parser("bench", help="cold offline timing of the firewall decision on the open attack set")
     sub.add_parser("attacks", help="run the open attack set offline")
     sub.add_parser("demo", help="naive agent vs protected agent on the attack set")
     v = sub.add_parser("verify", help="verify a saved verdict receipt")
@@ -64,6 +65,18 @@ def main(argv: list[str] | None = None) -> int:
                 print("  -", x)
             print(f"  receipt sha256 {r['receipt']['sha256'][:16]}…  ({r['data_attribution']})")
         return 0 if r["verdict"] == "ALLOW" else (1 if r["verdict"] == "HOLD" else 2)
+    if a.cmd == "bench":
+        import time
+        d = json.loads(ATTACKS.read_text(encoding="utf-8"))
+        toks = [x["raw"] for x in d["attacks"]] + [x["raw"] for x in d["clean"]]
+        t0 = time.perf_counter(); first = evaluate(toks[0]); cold = (time.perf_counter() - t0) * 1000
+        times = []
+        for raw in toks * 5:
+            s = time.perf_counter(); evaluate(raw); times.append((time.perf_counter() - s) * 1000)
+        times.sort()
+        print(f"tokens {len(toks)} x5 · first call {cold:.1f} ms · median {times[len(times) // 2]:.2f} ms · p95 {times[int(len(times) * 0.95)]:.2f} ms per verdict "
+              f"(offline decision + ML-DSA-87 signature; network time not included)")
+        return 0
     if a.cmd == "attacks":
         d = json.loads(ATTACKS.read_text(encoding="utf-8"))
         blocked, fp = [], []

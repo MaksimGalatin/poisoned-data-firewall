@@ -47,6 +47,7 @@ Researchers at Princeton showed in 2025 (*AI Agents in Cryptoland*, arXiv:2503.1
 - **clones** of top Solana tokens, including homoglyphs (`USDС` with a Cyrillic С, `B0NK` with a zero);
 - **false claims** checked against CoinGecko and Solana RPC;
 - **tokens you cannot exit**: a ~$20 test sale back to SOL is quoted on Jupiter and compared with the CoinGecko price — no route means HOLD, losing more than 50% means BLOCK (hidden fee or honeypot);
+- **text changed between checks**: every verdict stores the fingerprint of the token's text locally (`~/.pdfw/fingerprints.jsonl`); if the creator rewrote the name or description since the last check, the next check says so and holds;
 - **a brand-new website**: the registration date of the domain in the token's links (RDAP) — under 30 days old means HOLD (bonkcoin.com: 1,457 days);
 - **extreme holder concentration**: the 10 largest accounts (`getTokenLargestAccounts`) holding over 90% of supply means HOLD (pool and launch-curve accounts are included, so only extreme values count). If the public RPC rate-limits this optional check, it is listed under `optional_checks_unavailable` and never worsens the verdict;
 - unsafe off-chain links: only `https`, no redirects, no private, local or carrier-NAT addresses — including IPv4 hidden inside IPv6 (`::ffff:`, 6to4, Teredo) — and a 64 KB limit; the firewall cannot be used to reach your internal network.
@@ -71,7 +72,7 @@ The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built 
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.
 
-Tests: `pytest` — **72 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
+Tests: `pytest` — **73 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
 ## How Coingecko API is used
 
@@ -103,6 +104,8 @@ Each verdict is signed twice from one local 32-byte seed (`~/.pdfw/signing_seed`
 [`research/scan_new_pools.py`](research/scan_new_pools.py) walks GeckoTerminal's newest Solana pools and scans every text field of each new token. Results go to `research/new_pools_scan.jsonl`, one line per token. Latest run (14 Dec 2026, pools created 14:32–14:49 UTC): **189 tokens, 959 text fields, 0 findings, 0 false alarms**. No agent-targeted metadata appeared in that window, and the detector stayed silent on unfiltered real metadata. Details and what this does and does not prove: [`research/SWEEP.md`](research/SWEEP.md).
 
 **It keeps watching on its own.** [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs the same sweep on the newest page of Solana pools every 6 hours, with public data only and no keys, and rebuilds the [live site](https://maksimgalatin.github.io/poisoned-data-firewall/#watch) from the result ([`site/build.py`](site/build.py)). Every number on the site is computed by that script from files in this repository.
+
+**Speed.** `pdfw bench` times the offline decision on the 36 tokens of the open set, five rounds, signature included: median **1.4 ms**, p95 **2.7 ms** per verdict on a Windows laptop (two cold runs, 14 Dec 2026: 1.42 / 1.46 ms median). Network calls to CoinGecko, GeckoTerminal and Solana RPC are not included and dominate a live check.
 
 ## Install and run (about a minute)
 

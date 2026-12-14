@@ -10,6 +10,9 @@ safe_token_context(mint) собирает данные из CoinGecko, GeckoTerm
   - receipt: sha256 канонического вердикта и подпись Ed25519 — вердикт можно проверить позже.
 """
 from __future__ import annotations
+from pathlib import Path
+import os
+import json
 
 import datetime as _dt
 from typing import Any, Callable
@@ -154,6 +157,11 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
     if raw.get("errors"):
         hold = True
         reasons.append("some sources unavailable: " + "; ".join(raw["errors"])[:200])
+    prev = raw.get("previous_check") or {}
+    now_fp = fields_fingerprint(fields, mp)
+    if prev.get("fingerprint") and prev["fingerprint"] != now_fp:
+        hold = True
+        reasons.append(f"the token's name or description changed since the last check ({prev.get('checked_at', '?')[:16]}): read it again before trading")
     verdict = "BLOCK" if block else ("HOLD" if hold else "ALLOW")
 
     facts = {
@@ -213,6 +221,34 @@ def recheck_before_trade(mint: str, verdict: dict[str, Any]) -> dict[str, Any]:
             else "token data changed or could not be re-read since the check: do NOT sign, run check_token again"}
 
 
+HISTORY = Path(os.environ.get("PDFW_CACHE", Path.home() / ".pdfw")) / "fingerprints.jsonl"
+
+
+def _last_seen(mint: str) -> dict[str, Any] | None:
+    """Последний сохранённый отпечаток текста этого токена (проверки на этом компьютере)."""
+    if not HISTORY.exists():
+        return None
+    last = None
+    for line in HISTORY.read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if r.get("mint") == mint:
+            last = r
+    return last
+
+
 def safe_token_context(mint: str) -> dict[str, Any]:
-    """Главная функция: собрать, проверить, подписать."""
-    return evaluate(collect(mint))
+    """Главная функция: собрать, проверить, подписать. Запоминает отпечаток текста токена: если между проверками
+    создатель переписал имя или описание, следующая проверка это покажет."""
+    raw = collect(mint)
+    raw["previous_check"] = _last_seen(mint)
+    r = evaluate(raw)
+    try:
+        HISTORY.parent.mkdir(parents=True, exist_ok=True)
+        with HISTORY.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"mint": mint, "fingerprint": r["fields_fingerprint"], "checked_at": r["checked_at"]}) + "\n")
+    except OSError:
+        pass
+    return r

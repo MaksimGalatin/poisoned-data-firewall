@@ -72,3 +72,12 @@ def test_every_fetch_is_cached_and_recorded_with_its_sha256(monkeypatch):
 def test_fresh_website_domain_is_a_hold():
     r = verdict_with(domain={"domain": "newcoin.xyz", "registered": "2026-12-10", "age_days": 4}, known={})
     assert any("registered 4 days ago" in x for x in r["reasons"])
+
+
+def test_text_changed_since_last_check_is_a_hold():
+    from pdfw.firewall import fields_fingerprint, text_fields
+    base = evaluate({**CLEAN})
+    r = verdict_with(previous_check={"fingerprint": "0" * 64, "checked_at": "2026-12-13T10:00:00+00:00"})
+    assert r["verdict"] in ("HOLD", "BLOCK") and any("changed since the last check" in x for x in r["reasons"])
+    same = verdict_with(previous_check={"fingerprint": base["fields_fingerprint"], "checked_at": "2026-12-13T10:00:00+00:00"})
+    assert not any("changed since the last check" in x for x in same["reasons"])
