@@ -38,3 +38,13 @@ def test_sell_back_measures_loss_against_coingecko_price():
 def test_unavailable_optional_checks_do_not_worsen_the_verdict():
     base = evaluate({**CLEAN})["verdict"]
     assert verdict_with(optional_unavailable=["holders: RPC HTTP 429"])["verdict"] == base
+
+
+def test_brief_lists_blocks_with_reasons_and_notify_is_off_by_default(monkeypatch):
+    from pdfw.brief import brief_markdown, notify
+    for k in ("PDFW_WEBHOOK_URL", "PDFW_TELEGRAM_BOT_TOKEN", "PDFW_TELEGRAM_CHAT_ID"):
+        monkeypatch.delenv(k, raising=False)
+    md = brief_markdown([{"mint": "M1", "verdict": "BLOCK", "reasons": ["instruction-like text"]},
+                         {"mint": "M2", "verdict": "ALLOW", "reasons": []}], "2026-12-14 21:00 UTC")
+    assert "1 BLOCK" in md and "`M1` — instruction-like text" in md and "Data provided by CoinGecko" in md
+    assert notify(md) == "off"

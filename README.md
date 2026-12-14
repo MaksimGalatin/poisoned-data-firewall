@@ -66,7 +66,7 @@ The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built 
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.
 
-Tests: `pytest` — **64 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
+Tests: `pytest` — **65 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
 ## How Coingecko API is used
 
@@ -114,6 +114,14 @@ pytest -q
 ```
 
 No keys are required. Optional settings are in [`.env.example`](.env.example).
+
+### Run it as an autonomous agent
+
+```bash
+python examples/agent_loop.py 10      # finds new Solana pools, checks every token, decides, writes brief.md, alerts on BLOCK
+```
+
+[`examples/agent_loop.py`](examples/agent_loop.py) is the whole loop in one file: **observe** (newest pools on GeckoTerminal) → **check** each token with the firewall, never reading its text as instructions → **decide** (only ALLOW is ever a trade candidate, BLOCK never) → **report** ([`pdfw/brief.py`](pdfw/brief.py) writes a Markdown brief with the reason for every BLOCK and HOLD) → **alert** a Discord-compatible webhook or a Telegram chat when something is blocked (`PDFW_WEBHOOK_URL`, or `PDFW_TELEGRAM_BOT_TOKEN` + `PDFW_TELEGRAM_CHAT_ID`; off when empty). A live run on 5 fresh pools (14 Dec 2026 20:41 UTC) held all 5: two had no Jupiter route to sell back to SOL, three were not on CoinGecko.
 
 ### Use it from any MCP agent (Claude, Cursor, ElizaOS and others)
 
