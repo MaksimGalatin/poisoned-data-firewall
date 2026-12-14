@@ -46,9 +46,10 @@
       const run = async (flip) => {
         out.textContent = "Downloading the signed bytes and checking them here, in your browser…";
         try {
-          const [data, sig] = await Promise.all([
-            fetch(opt.canonical, {cache: "no-store"}).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b)),
-            opt.signature.then ? opt.signature : fetch(opt.signature, {cache: "no-store"}).then((r) => r.json())]);
+          const get = (v, bytes) => typeof v === "function" ? Promise.resolve(v())
+            : fetch(v, {cache: "no-store"}).then((r) => bytes ? r.arrayBuffer().then((b) => new Uint8Array(b)) : r.json());
+          const [data, sig] = await Promise.all([get(opt.canonical, true), get(opt.signature, false)]);
+          if (!data || !sig) throw new Error(opt.empty || "nothing to verify yet");
           const s = sig.signature || sig.receipt || sig;
           const steps = await check(data, s, flip);
           const all = steps.every((x) => x[1] === true);
