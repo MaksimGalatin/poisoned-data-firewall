@@ -10,10 +10,14 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from typing import Any
 
 from . import detect as D
 from .firewall import recheck_before_trade, safe_token_context
+
+RATE_LIMIT_PER_MIN = 30
+_CALLS: list[float] = []
 
 TOOLS = [
     {"name": "check_token",
@@ -35,6 +39,9 @@ TOOLS = [
          "amount": {"type": "number", "description": "amount of the input token, in whole tokens (e.g. 0.5 SOL)"},
          "max_gap_pct": {"type": "number", "default": 2.0}, "max_impact_pct": {"type": "number", "default": 3.0}},
          "required": ["input_mint", "output_mint", "amount"]}},
+    {"name": "check_tokens",
+     "description": "Check up to 25 Solana token mints in one call (a portfolio or a watch list). Invalid addresses are blocked without any network request.",
+     "inputSchema": {"type": "object", "properties": {"mints": {"type": "array", "items": {"type": "string"}, "maxItems": 25}}, "required": ["mints"]}},
     {"name": "scan_text",
      "description": "Scan any untrusted text (token description, tweet, another agent's message) for instruction-like content in EN/RU/ES/ZH, hidden characters and encoded payloads.",
      "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
@@ -54,6 +61,11 @@ def handle(req: dict[str, Any]) -> dict[str, Any] | None:
         return {"jsonrpc": "2.0", "id": mid, "result": {"tools": TOOLS}}
     if method == "tools/call":
         name, args = params.get("name"), params.get("arguments") or {}
+        now = time.monotonic()                     # не больше 30 вызовов в минуту: защита от зациклившегося агента
+        _CALLS[:] = [x for x in _CALLS if now - x < 60]
+        if len(_CALLS) >= RATE_LIMIT_PER_MIN:
+            return {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": "rate limit: 30 calls per minute, wait and retry"}], "isError": True}}
+        _CALLS.append(now)
         try:
             if name == "check_token":
                 out = safe_token_context(str(args["mint"]).strip())
@@ -63,6 +75,10 @@ def handle(req: dict[str, Any]) -> dict[str, Any] | None:
                 from .swap import check_swap
                 out = check_swap(str(args["input_mint"]).strip(), str(args["output_mint"]).strip(), float(args["amount"]),
                                  max_gap_pct=float(args.get("max_gap_pct", 2.0)), max_impact_pct=float(args.get("max_impact_pct", 3.0)))
+            elif name == "check_tokens":
+                from .firewall import check_tokens
+                out = [{"mint": r["mint"], "verdict": r["verdict"], "summary_for_model": r.get("summary_for_model") or "; ".join(r.get("reasons") or [])}
+                       for r in check_tokens([str(m) for m in (args.get("mints") or [])])]
             elif name == "scan_text":
                 out = D.scan_fields({"text": str(args["text"])}).to_dict()
             else:

@@ -48,6 +48,7 @@ Researchers at Princeton showed in 2025 (*AI Agents in Cryptoland*, arXiv:2503.1
 - **false claims** checked against CoinGecko and Solana RPC;
 - **tokens you cannot exit**: a ~$20 test sale back to SOL is quoted on Jupiter and compared with the CoinGecko price — no route means HOLD, losing more than 50% means BLOCK (hidden fee or honeypot);
 - **text changed between checks**: every verdict stores the fingerprint of the token's text locally (`~/.pdfw/fingerprints.jsonl`); if the creator rewrote the name or description since the last check, the next check says so and holds;
+- **a painted price**: a market value over 100× the pool's liquidity means HOLD — a real sale would move the price a lot;
 - **dangerous Token-2022 extensions**: a permanent delegate (can move or burn anyone's tokens) or a non-transferable flag means BLOCK; a transfer hook (can block selling), a transfer fee (10%+ is BLOCK), default-frozen accounts or pausable transfers mean HOLD. For top CoinGecko tokens (PYUSD has a permanent delegate) these are shown as issuer notes, not blocks;
 - **phishing look-alike links**: a link in the token's text to `jup-ag.com`, `raydiurn.io`, `jup.ag.claim-airdrop.xyz` or `pumpfun-airdrop.io` imitates a known Solana project and blocks the token ([`pdfw/typosquat.py`](pdfw/typosquat.py); real domains and unrelated ones like `solanabeach.io` pass — tested);
 - **a brand-new website**: the registration date of the domain in the token's links (RDAP) — under 30 days old means HOLD (bonkcoin.com: 1,457 days);
@@ -74,7 +75,7 @@ The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built 
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.
 
-Tests: `pytest` — **81 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
+Tests: `pytest` — **85 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
 ## How Coingecko API is used
 
@@ -141,7 +142,7 @@ python examples/agent_loop.py 10      # finds new Solana pools, checks every tok
 { "mcpServers": { "poisoned-data-firewall": { "command": "pdfw-mcp" } } }
 ```
 
-Tools: `check_token`, `recheck_before_trade`, `scan_text`.
+Tools: `check_token`, `check_tokens` (up to 25 mints in one call), `recheck_before_trade`, `check_swap`, `scan_text`. Every verdict carries `summary_for_model` — at most 280 characters with the verdict and reasons and none of the creator's text, safe to put into a model's context. Invalid addresses are refused before any network call, and the server allows 30 calls a minute so a looping agent cannot hammer it.
 
 ## Screenshots
 

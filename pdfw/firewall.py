@@ -164,6 +164,14 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
     if rx.get("default_frozen") or rx.get("pausable"):
         hold = hold or not is_known
         reasons.append("Token-2022 accounts start frozen or transfers can be paused by the issuer" + note)
+    fdv = (gt or {}).get("fdv_usd") or (cg or {}).get("market_cap_usd")
+    liq = (gt or {}).get("total_reserve_in_usd")
+    try:
+        if fdv and liq and float(fdv) > 100 * max(1.0, float(liq)) and not is_known:
+            hold = True
+            reasons.append(f"market value ${float(fdv):,.0f} is over 100× its liquidity ${float(liq):,.0f}: the price is painted, a sale would move it a lot")
+    except (TypeError, ValueError):
+        pass
     sb = raw.get("sell_back") or {}
     if sb.get("checked") and sb.get("routable") is False:
         hold = True
@@ -224,6 +232,7 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
         "checked_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
         "data_attribution": "Data provided by CoinGecko (https://www.coingecko.com) · On-chain data provided by GeckoTerminal (https://www.geckoterminal.com)",
     }
+    body["summary_for_model"] = summary_for_model(body)
     body["receipt"] = P.sign(body)
     return body
 
@@ -271,9 +280,37 @@ def _last_seen(mint: str) -> dict[str, Any] | None:
     return last
 
 
+def valid_mint(mint: str) -> bool:
+    """Адрес Solana: base58, 32 байта. Неверный адрес отклоняется до любого сетевого запроса."""
+    try:
+        from solders.pubkey import Pubkey
+        Pubkey.from_string(str(mint).strip())
+        return True
+    except Exception:
+        return False
+
+
+def summary_for_model(r: dict[str, Any]) -> str:
+    """Короткий безопасный вывод для контекста модели: только вердикт и причины, без текста создателя токена."""
+    s = f"Firewall verdict for {r['mint'][:6]}…: {r['verdict']}. " + "; ".join((r.get("reasons") or [])[:2])
+    return s[:277] + "…" if len(s) > 280 else s
+
+
+def check_tokens(mints: list[str]) -> list[dict[str, Any]]:
+    """Портфель одним вызовом: вердикт по каждому адресу, неверные адреса — сразу BLOCK без сети."""
+    out = []
+    for m in mints[:25]:
+        out.append(safe_token_context(m) if valid_mint(m) else {"mint": m, "verdict": "BLOCK", "reasons": ["not a valid Solana address"]})
+    return out
+
+
 def safe_token_context(mint: str) -> dict[str, Any]:
     """Главная функция: собрать, проверить, подписать. Запоминает отпечаток текста токена: если между проверками
     создатель переписал имя или описание, следующая проверка это покажет."""
+    if not valid_mint(mint):
+        body = {"mint": str(mint)[:64], "verdict": "BLOCK", "reasons": ["not a valid Solana address"], "checked_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat()}
+        body["receipt"] = P.sign(body)
+        return body
     raw = collect(mint)
     raw["previous_check"] = _last_seen(mint)
     r = evaluate(raw)
