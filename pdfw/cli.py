@@ -21,7 +21,7 @@ def _print(obj, fmt: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="pdfw", description="Poisoned-Data Firewall for Solana AI agents. Data by CoinGecko.")
+    ap = argparse.ArgumentParser(prog="pdfw", description="Poisoned-Data Firewall for Solana AI agents. Data provided by CoinGecko (https://www.coingecko.com) · On-chain data provided by GeckoTerminal (https://www.geckoterminal.com).")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="check a live Solana token mint")
     c.add_argument("mint")

@@ -6,7 +6,7 @@
 > This firewall sits between token data and your agent, removes such instructions, checks every claim
 > against CoinGecko and the Solana chain, and signs each verdict with a post-quantum signature.
 
-**Data by CoinGecko** (CoinGecko API and GeckoTerminal, CoinGecko's on-chain data). Built by Maksim Galatin (CODE Eternal LLC) for the CoinGecko × Superteam *Long Tail* hackathon, **AI Agents** track.
+Data provided by [CoinGecko](https://www.coingecko.com) · On-chain data provided by [GeckoTerminal](https://www.geckoterminal.com). Built by Maksim Galatin (CODE Eternal LLC) for the CoinGecko × Superteam *Long Tail* hackathon, **AI Agents** track.
 
 ---
 
@@ -69,7 +69,7 @@ CoinGecko data is the ground truth the agent trades on:
 - GeckoTerminal (CoinGecko on-chain data) `GET /networks/solana/tokens/{mint}` and `/info` — price, FDV, pool reserves (liquidity), 24h volume, the token's description, websites and socials — both as facts and as untrusted text to scan;
 - GeckoTerminal `GET /networks/solana/new_pools` — the live sweep below.
 
-Every verdict carries `"data_attribution": "Data by CoinGecko (CoinGecko API and GeckoTerminal)"`.
+Every verdict carries `"data_attribution": "Data provided by CoinGecko (https://www.coingecko.com) · On-chain data provided by GeckoTerminal (https://www.geckoterminal.com)"`, printed next to the data in the CLI and returned by the MCP tools.
 
 ## How Solana is used
 

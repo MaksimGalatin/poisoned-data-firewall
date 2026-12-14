@@ -146,7 +146,7 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
         "facts": facts,
         "untrusted_text": {"notice": AGENT_NOTICE, "fields": scan.cleaned},
         "checked_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
-        "data_attribution": "Data by CoinGecko (CoinGecko API and GeckoTerminal)",
+        "data_attribution": "Data provided by CoinGecko (https://www.coingecko.com) · On-chain data provided by GeckoTerminal (https://www.geckoterminal.com)",
     }
     body["receipt"] = P.sign(body)
     return body

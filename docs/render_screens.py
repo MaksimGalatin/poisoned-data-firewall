@@ -9,8 +9,8 @@ JOBS = [("1_attacks.txt", "1_attacks.png", "pdfw attacks — 24 attacks, 8 hones
         ("4_scan.txt", "4_scan_injection.png", "pdfw scan — injected metadata caught")]
 here = os.path.dirname(os.path.abspath(__file__))
 for src, out, title in JOBS:
-    lines = [l[:128] for l in open(os.path.join(here, "_out", src), encoding="utf-8").read().rstrip().splitlines()[:46]]
-    W = 1500; H = 100 + 28 * len(lines)
+    lines = [l[:170] for l in open(os.path.join(here, "_out", src), encoding="utf-8").read().rstrip().splitlines()[:46]]
+    W = 1960; H = 100 + 28 * len(lines)
     im = Image.new("RGB", (W, H), (13, 17, 23)); d = ImageDraw.Draw(im)
     d.rectangle([0, 0, W, 50], fill=(22, 27, 34))
     for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):

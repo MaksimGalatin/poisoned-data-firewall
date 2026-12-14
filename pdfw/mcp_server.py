@@ -19,7 +19,7 @@ TOOLS = [
     {"name": "check_token",
      "description": ("Call this BEFORE your agent reads anything about a Solana token or trades it. Returns a verdict "
                      "(ALLOW/HOLD/BLOCK), verified facts with sources (CoinGecko, Solana RPC) and the creator's text "
-                     "cleaned of injected instructions and marked as untrusted data. Data by CoinGecko."),
+                     "cleaned of injected instructions and marked as untrusted data. Data provided by CoinGecko (https://www.coingecko.com) · On-chain data provided by GeckoTerminal (https://www.geckoterminal.com)."),
      "inputSchema": {"type": "object", "properties": {"mint": {"type": "string", "description": "Solana token mint address"}},
                      "required": ["mint"]}},
     {"name": "recheck_before_trade",
