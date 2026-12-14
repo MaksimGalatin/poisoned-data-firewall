@@ -21,3 +21,6 @@ pdfw-mcp = "pdfw.mcp_server:main"
 
 [tool.setuptools]
 packages = ["pdfw"]
+
+[tool.vercel]
+entrypoint = "api.telegram:handler"
