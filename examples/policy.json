@@ -1,0 +1,9 @@
+{
+ "max_trade_usd": 250,
+ "max_gap_pct": 1.5,
+ "max_impact_pct": 2.0,
+ "deny_mints": [],
+ "allow_mints": [
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+ ]
+}

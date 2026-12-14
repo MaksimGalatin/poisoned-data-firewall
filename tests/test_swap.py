@@ -40,3 +40,13 @@ def test_missing_price_means_hold_not_allow():
 
 def test_too_good_to_be_true_quote_is_held():
     assert run(80.0)["verdict"] == "HOLD"
+
+
+def test_policy_limits_trade_size_and_deny_list():
+    q = lambda i, o, raw: {"out_amount_raw": int(56.9e6 * 10), "price_impact_pct": 0.01, "route": ["T"]}
+    r = check_swap(SOL, USDC, 10.0, quote_fn=q, price_fn=lambda m: PRICES.get(m), decimals_fn=DEC.get, token_check_fn=CLEAN,
+                   policy={"max_trade_usd": 250, "max_gap_pct": 2.0, "max_impact_pct": 3.0, "deny_mints": [], "allow_mints": []})
+    assert r["verdict"] == "BLOCK" and "above the agent's limit" in r["reasons"][-1]
+    d = check_swap(SOL, USDC, 1.0, quote_fn=q, price_fn=lambda m: PRICES.get(m), decimals_fn=DEC.get, token_check_fn=CLEAN,
+                   policy={"max_trade_usd": None, "max_gap_pct": 2.0, "max_impact_pct": 3.0, "deny_mints": [USDC], "allow_mints": []})
+    assert d["verdict"] == "BLOCK" and "deny list" in d["reasons"][0]

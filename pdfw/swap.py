@@ -55,12 +55,30 @@ def usd_price(mint: str) -> tuple[float | None, str]:
     return None, "no price"
 
 
-def check_swap(input_mint: str, output_mint: str, amount: float, *, max_gap_pct: float = 2.0, max_impact_pct: float = 3.0,
+def load_policy(path: str | None = None) -> dict[str, Any]:
+    """Политика агента из JSON (PDFW_POLICY или путь): лимит сделки в долларах, допуски, белый и чёрный списки токенов.
+    Меняет поведение агента без правки кода; чего нет в файле — берётся по умолчанию."""
+    import json
+    from pathlib import Path
+    pol = {"max_trade_usd": None, "max_gap_pct": 2.0, "max_impact_pct": 3.0, "deny_mints": [], "allow_mints": []}
+    p = path or os.environ.get("PDFW_POLICY", "")
+    if p and Path(p).is_file():
+        pol.update(json.loads(Path(p).read_text(encoding="utf-8")))
+    return pol
+
+
+def check_swap(input_mint: str, output_mint: str, amount: float, *, max_gap_pct: float | None = None, max_impact_pct: float | None = None,
+               policy: dict[str, Any] | None = None,
                check_output_token: bool = True,
                quote_fn: Callable[..., dict] = jupiter_quote, price_fn: Callable[[str], tuple] = usd_price,
                decimals_fn: Callable[[str], int | None] | None = None,
                token_check_fn: Callable[[str], dict] | None = None) -> dict[str, Any]:
     """Вердикт ALLOW / HOLD / BLOCK для обмена amount (в целых токенах) input_mint → output_mint, с подписанной квитанцией."""
+    pol = policy or load_policy()
+    max_gap_pct = pol["max_gap_pct"] if max_gap_pct is None else max_gap_pct
+    max_impact_pct = pol["max_impact_pct"] if max_impact_pct is None else max_impact_pct
+    if output_mint in (pol.get("deny_mints") or []):
+        return _done(input_mint, output_mint, amount, "BLOCK", ["the token is on the agent's deny list (policy)"], {"policy": pol})
     dec = decimals_fn or (lambda m: (S.mint_info(m) or {}).get("decimals"))
     reasons: list[str] = []
     d_in, d_out = dec(input_mint), dec(output_mint)
@@ -86,6 +104,9 @@ def check_swap(input_mint: str, output_mint: str, amount: float, *, max_gap_pct:
         elif gap < -max_gap_pct * 5:
             verdict = "HOLD"
             reasons.append(f"the quote is {-gap:.2f}% better than the market: too good to be true, check the token and the route")
+    if pol.get("max_trade_usd") and p_in and amount * p_in > float(pol["max_trade_usd"]):
+        verdict = "BLOCK"
+        reasons.append(f"trade size ${amount * p_in:,.2f} is above the agent's limit ${float(pol['max_trade_usd']):,.2f} (policy)")
     if q["price_impact_pct"] > max_impact_pct:
         verdict = "BLOCK"
         reasons.append(f"price impact {q['price_impact_pct']:.2f}% is above {max_impact_pct}%: the pool is too thin for this size")

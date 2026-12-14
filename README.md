@@ -35,7 +35,9 @@ Researchers at Princeton showed in 2025 (*AI Agents in Cryptoland*, arXiv:2503.1
 
 `scan_text(text)` checks any untrusted text — a tweet, another agent's message — the same way.
 
-`check_swap(input_mint, output_mint, amount)` is the last gate before an agent signs a trade: it compares the **Jupiter** quote with the **CoinGecko** market price of both tokens (CoinGecko `simple/token_price`, GeckoTerminal as fallback) and runs the firewall on the token the agent would receive. It returns **BLOCK** when the quote is worse than the market by more than `max_gap_pct` (2% by default — a spoofed or sandwiched route), when price impact is above 3% (a thin pool), or when the received token is poisoned; **HOLD** when a price is missing or the quote is too good to be true. The verdict carries the same signed receipt. CLI: `pdfw swap <input_mint> <output_mint> <amount>` exits 0 / 1 / 2 for ALLOW / HOLD / BLOCK, so a bot can gate its own trades. Offline tests: [`tests/test_swap.py`](tests/test_swap.py).
+`check_swap(input_mint, output_mint, amount)` is the last gate before an agent signs a trade: it compares the **Jupiter** quote with the **CoinGecko** market price of both tokens (CoinGecko `simple/token_price`, GeckoTerminal as fallback) and runs the firewall on the token the agent would receive. It returns **BLOCK** when the quote is worse than the market by more than `max_gap_pct` (2% by default — a spoofed or sandwiched route), when price impact is above 3% (a thin pool), or when the received token is poisoned; **HOLD** when a price is missing or the quote is too good to be true. The verdict carries the same signed receipt. CLI: `pdfw swap <input_mint> <output_mint> <amount>` exits 0 / 1 / 2 for ALLOW / HOLD / BLOCK, so a bot can gate its own trades. Offline tests: [`tests/test_swap.py`](tests/test_swap.py). **Agent policy:** a JSON file ([`examples/policy.json`](examples/policy.json), path in `PDFW_POLICY`) sets the trade limit in dollars, the allowed gap and price impact, and deny / allow lists — the agent's rules change without touching code.
+
+**Every fact has a source receipt.** Each API answer used for a verdict is listed under `sources` with its URL, time and the sha256 of the response body, so a judge can see exactly which call a number came from. Answers are cached for 30 s and 429s are retried with `Retry-After`, so an agent checking many tokens stays inside the free limits.
 
 ### What it catches
 
@@ -66,7 +68,7 @@ The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built 
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.
 
-Tests: `pytest` — **65 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
+Tests: `pytest` — **67 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
 ## How Coingecko API is used
 

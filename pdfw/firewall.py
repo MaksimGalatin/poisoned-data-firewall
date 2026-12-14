@@ -35,6 +35,7 @@ def _try(fn: Callable[[], Any], errors: list[str], label: str) -> Any:
 def collect(mint: str) -> dict[str, Any]:
     """Сырые данные из всех источников (сетевые запросы)."""
     errors: list[str] = []
+    start = len(S.PROVENANCE)
     cg = _try(lambda: S.coingecko_contract(mint), errors, "coingecko")
     gt = _try(lambda: S.geckoterminal_token(mint), errors, "geckoterminal")
     mi = _try(lambda: S.mint_info(mint), errors, "solana_rpc")
@@ -53,7 +54,7 @@ def collect(mint: str) -> dict[str, Any]:
         sell = _try(lambda: sell_back(mint, int(mi.get("decimals") or 0), float(price)), optional, "jupiter_sell_back")
     return {"mint": mint, "coingecko": cg, "geckoterminal": gt, "mint_info": mi, "metaplex": mp,
             "offchain": off, "known": known, "holders": holders, "sell_back": sell, "errors": errors,
-            "optional_unavailable": optional}
+            "optional_unavailable": optional, "provenance": S.PROVENANCE[start:]}
 
 
 def text_fields(raw: dict[str, Any]) -> dict[str, str]:
@@ -171,6 +172,7 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
         "claims": claim_res, "clone": clone,
         "facts": facts,
         "untrusted_text": {"notice": AGENT_NOTICE, "fields": scan.cleaned},
+        "sources": raw.get("provenance") or [],   # каждый ответ API, из которого взяты факты: url, время, sha256 тела
         "checked_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
         "data_attribution": "Data provided by CoinGecko (https://www.coingecko.com) · On-chain data provided by GeckoTerminal (https://www.geckoterminal.com)",
     }

@@ -48,3 +48,22 @@ def test_brief_lists_blocks_with_reasons_and_notify_is_off_by_default(monkeypatc
                          {"mint": "M2", "verdict": "ALLOW", "reasons": []}], "2026-12-14 21:00 UTC")
     assert "1 BLOCK" in md and "`M1` — instruction-like text" in md and "Data provided by CoinGecko" in md
     assert notify(md) == "off"
+
+
+def test_every_fetch_is_cached_and_recorded_with_its_sha256(monkeypatch):
+    import hashlib, io
+    from pdfw import sources as S
+    calls = []
+
+    class R(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def fake(req, timeout=0):
+        calls.append(req.full_url); return R(b'{"ok": 1}')
+    monkeypatch.setattr(S.urllib.request, "urlopen", fake)
+    S._CACHE.clear(); n = len(S.PROVENANCE)
+    assert S._get_json("https://example.org/a") == {"ok": 1} and S._get_json("https://example.org/a") == {"ok": 1}
+    assert len(calls) == 1                                   # второй раз из кеша
+    rec = S.PROVENANCE[n]
+    assert rec["url"] == "https://example.org/a" and rec["sha256"] == hashlib.sha256(b'{"ok": 1}').hexdigest()

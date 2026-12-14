@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import ipaddress
 import json
 import os
@@ -32,14 +33,27 @@ class SourceError(RuntimeError):
     pass
 
 
+CACHE_TTL = 30.0                       # секунд: агент, проверяющий много токенов подряд, не упирается в бесплатные лимиты
+_CACHE: dict[str, tuple[float, Any]] = {}
+PROVENANCE: list[dict[str, Any]] = []  # журнал ответов: url, время, sha256 тела — у каждого факта есть «квитанция источника»
+
+
 def _get_json(url: str, headers: dict[str, str] | None = None, timeout: float = 20, retries: int = 2) -> Any:
-    """GET с повтором при 429/5xx и учётом Retry-After."""
+    """GET с кешем на 30 с, повтором при 429/5xx и учётом Retry-After; каждый ответ записывается в PROVENANCE."""
+    hit = _CACHE.get(url)
+    if hit and time.monotonic() - hit[0] < CACHE_TTL:
+        return hit[1]
     h = {"Accept": "application/json", "User-Agent": UA, **(headers or {})}
     last = None
     for attempt in range(retries + 1):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
-                return json.loads(r.read())
+                body = r.read()
+            data = json.loads(body)
+            _CACHE[url] = (time.monotonic(), data)
+            PROVENANCE.append({"url": url, "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                               "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body)})
+            return data
         except urllib.error.HTTPError as e:
             last = e
             if e.code == 404:
