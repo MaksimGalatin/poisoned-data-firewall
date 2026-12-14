@@ -1,0 +1,118 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/MaksimGalatin/poisoned-data-firewall/schema/verdict.schema.json",
+ "title": "Poisoned-Data Firewall verdict",
+ "type": "object",
+ "required": [
+  "mint",
+  "verdict",
+  "reasons",
+  "fields_fingerprint",
+  "risk_score",
+  "facts",
+  "untrusted_text",
+  "checked_at",
+  "data_attribution",
+  "receipt"
+ ],
+ "properties": {
+  "mint": {
+   "type": "string"
+  },
+  "verdict": {
+   "enum": [
+    "ALLOW",
+    "HOLD",
+    "BLOCK"
+   ]
+  },
+  "reasons": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "fields_fingerprint": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "risk_score": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 100
+  },
+  "findings": {
+   "type": "array"
+  },
+  "claims": {
+   "type": "array"
+  },
+  "clone": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "facts": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "value",
+     "source"
+    ]
+   }
+  },
+  "untrusted_text": {
+   "type": "object",
+   "required": [
+    "notice",
+    "fields"
+   ]
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "url",
+     "fetched_at",
+     "sha256"
+    ]
+   }
+  },
+  "checked_at": {
+   "type": "string"
+  },
+  "data_attribution": {
+   "type": "string"
+  },
+  "receipt": {
+   "type": "object",
+   "required": [
+    "sha256",
+    "scheme",
+    "ed25519_public",
+    "ed25519_signature"
+   ],
+   "properties": {
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "scheme": {
+     "type": "string"
+    },
+    "pq_alg": {
+     "type": "string"
+    },
+    "pq_public_b64": {
+     "type": "string"
+    },
+    "pq_signature_b64": {
+     "type": "string"
+    }
+   }
+  }
+ }
+}

@@ -12,7 +12,11 @@ from .agent_demo import run as run_demo
 from .firewall import evaluate, safe_token_context
 from .proof import verify
 
-ATTACKS = Path(__file__).resolve().parents[1] / "attacks" / "attacks.json"
+import os as _os
+# набор атак: из репозитория, из рабочей папки (Docker, pip install) или по пути PDFW_ATTACKS
+ATTACKS = next((p for p in (Path(_os.environ.get("PDFW_ATTACKS", "")), Path(__file__).resolve().parents[1] / "attacks" / "attacks.json",
+                            Path.cwd() / "attacks" / "attacks.json") if p.name == "attacks.json" and p.is_file()),
+               Path(__file__).resolve().parents[1] / "attacks" / "attacks.json")
 
 
 def _print(obj, fmt: str) -> None:
