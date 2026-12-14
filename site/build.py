@@ -242,7 +242,8 @@ def build(watch: Path | None = None) -> Path:
 
 <h2 id="plug">Add it to your agent</h2>
 <div class="grid2"><div>
-<p class="mut">As an MCP server (Claude, Cursor, ElizaOS and other MCP clients): tools <code>check_token</code>, <code>recheck_before_trade</code>, <code>scan_text</code>.</p>
+<p class="mut">As an MCP server: tools <code>check_token</code>, <code>recheck_before_trade</code>, <code>check_swap</code>, <code>scan_text</code>. Install once, then add one block to your client.</p>
+<p class="mut"><b>Claude Desktop</b> — <code>claude_desktop_config.json</code>; <b>Cursor</b> — <code>.cursor/mcp.json</code>; <b>Claude Code</b> — <code>claude mcp add pdfw -- pdfw-mcp</code>.</p>
 <pre tabindex="0">pip install git+{REPO}
 {{"mcpServers": {{"pdfw": {{"command": "pdfw-mcp"}}}}}}</pre></div><div>
 <p class="mut">From Python or the command line:</p>
