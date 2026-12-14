@@ -2,13 +2,14 @@
 """Проход по новым пулам Solana (GeckoTerminal = onchain-данные CoinGecko): есть ли в данных свежих токенов
 командоподобный текст. Результат — research/new_pools_scan.jsonl (одна строка на токен) и сводка в конце.
     python -X utf8 research/scan_new_pools.py [страниц=10]"""
-import json, sys, time
+import json, os, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pdfw import sources as S, detect as D, firewall as F
 
 pages = int(sys.argv[1]) if len(sys.argv) > 1 else 10
-out = Path(__file__).with_name("new_pools_scan.jsonl")
+# PDFW_SWEEP_OUT: отдельный файл для автоматического прогона (сайт показывает его отдельно от исследования 14.12)
+out = Path(os.environ.get("PDFW_SWEEP_OUT") or Path(__file__).with_name("new_pools_scan.jsonl"))
 seen, n, hits = set(), 0, 0
 if out.exists():  # дописываем: уже пройденные токены не повторяем
     for line in out.read_text(encoding="utf-8").splitlines():

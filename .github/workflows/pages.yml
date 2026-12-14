@@ -1,0 +1,45 @@
+# Сайт проекта: сборка из файлов репозитория и автоматический обход новых пулов Solana.
+# Частота: при push в main и каждые 6 часов (4 раза в сутки). Цена: 0 — публичный репозиторий,
+# только открытые API (GeckoTerminal, публичный RPC Solana), ключей нет. Один обход — 1 страница новых пулов (~20 токенов).
+name: site
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Firewall watch (new Solana pools)
+        if: github.event_name != 'push'
+        env:
+          PDFW_SWEEP_OUT: research/watch_latest.jsonl
+        run: python -X utf8 research/scan_new_pools.py 1 || true
+      - run: python -X utf8 site/build.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/_build
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

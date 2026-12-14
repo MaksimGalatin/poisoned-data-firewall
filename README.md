@@ -8,6 +8,8 @@
 
 Data provided by [CoinGecko](https://www.coingecko.com) · On-chain data provided by [GeckoTerminal](https://www.geckoterminal.com). Built by Maksim Galatin (CODE Eternal LLC) for the CoinGecko × Superteam *Long Tail* hackathon, **AI Agents** track.
 
+**Live site: https://maksimgalatin.github.io/poisoned-data-firewall/** — paste any token description and the firewall checks it in your browser (the same `detect.py`, run with Pyodide, nothing sent anywhere); the open attack table; and the firewall's own run on the newest Solana pools, repeated every 6 hours.
+
 ---
 
 ## The problem, in one paragraph
@@ -86,6 +88,8 @@ Each verdict is signed twice from one local 32-byte seed (`~/.pdfw/signing_seed`
 ## Live sweep of new Solana pools
 
 [`research/scan_new_pools.py`](research/scan_new_pools.py) walks GeckoTerminal's newest Solana pools and scans every text field of each new token. Results go to `research/new_pools_scan.jsonl`, one line per token. Latest run (14 Dec 2026, pools created 14:32–14:49 UTC): **189 tokens, 959 text fields, 0 findings, 0 false alarms**. No agent-targeted metadata appeared in that window, and the detector stayed silent on unfiltered real metadata. Details and what this does and does not prove: [`research/SWEEP.md`](research/SWEEP.md).
+
+**It keeps watching on its own.** [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs the same sweep on the newest page of Solana pools every 6 hours, with public data only and no keys, and rebuilds the [live site](https://maksimgalatin.github.io/poisoned-data-firewall/#watch) from the result ([`site/build.py`](site/build.py)). Every number on the site is computed by that script from files in this repository.
 
 ## Install and run (about a minute)
 
