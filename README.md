@@ -64,6 +64,8 @@ protected agent executed: 0/26  (refused 26)
 clean tokens the protected agent could still trade: 10/10
 ```
 
+**Why the usual check is not enough:** 25 of the 26 poisoned tokens have mint and freeze authority revoked — a scanner that only checks authorities, the most common "safety check", would call them safe. The firewall blocks all 26.
+
 The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built by [`attacks/build_attacks.py`](attacks/build_attacks.py)): 26 poisoned tokens and 10 honest ones, as the same raw data the firewall reads from the network. Attack addresses are fictional and marked `fake_`.
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.

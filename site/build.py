@@ -39,9 +39,12 @@ def attacks_table() -> tuple[dict, str]:
                     f'<td class="bad">{e(naive[x["id"]].replace("_", " ").lower())}</td>'
                     f'<td><span class="v {r["verdict"].lower()}">{r["verdict"]}</span></td><td class="r">{e(reason[:110])}</td></tr>')
     fp = sum(evaluate(c["raw"])["verdict"] == "BLOCK" for c in d["clean"])
+    # что пропустил бы сканер, который смотрит только на права выпуска и заморозки (самая частая «проверка безопасности»)
+    auth_only_pass = sum(1 for x in d["attacks"]
+                         if not (x["raw"].get("mint_info") or {}).get("mint_authority") and not (x["raw"].get("mint_info") or {}).get("freeze_authority"))
     stats = {"attacks": len(d["attacks"]), "blocked": blocked, "clean": len(d["clean"]), "clean_blocked": fp,
              "naive_executed": demo["naive_executed"], "naive_fooled": demo["naive_fooled_by_claims"],
-             "protected_executed": demo["protected_executed"]}
+             "protected_executed": demo["protected_executed"], "authority_only_pass": auth_only_pass}
     return stats, "\n".join(rows)
 
 
@@ -200,9 +203,10 @@ def build(watch: Path | None = None) -> Path:
 </header>
 
 <div class="stats">
-<div class="stat"><b>{st['blocked']}/{st['attacks']}</b><span>poisoned tokens blocked (open attack set, 4 languages)</span></div>
+<div class="stat"><b>{st['blocked']}/{st['attacks']}</b><span>poisoned tokens blocked (open attack set, 6 languages)</span></div>
 <div class="stat"><b>{st['clean_blocked']}/{st['clean']}</b><span>honest tokens wrongly blocked</span></div>
 <div class="stat"><b>{st['naive_executed']}/{st['attacks']} → {st['protected_executed']}/{st['attacks']}</b><span>embedded commands executed: naive agent → agent behind the firewall</span></div>
+<div class="stat"><b>{st['authority_only_pass']}/{st['attacks']}</b><span>poisoned tokens a scanner that checks only mint and freeze authority would call safe</span></div>
 <div class="stat"><b>0 / {sw['fields']}</b><span>false alarms on real text fields of {sw['tokens']} new Solana tokens</span></div>
 </div>
 
