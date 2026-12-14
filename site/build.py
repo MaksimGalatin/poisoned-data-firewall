@@ -135,10 +135,11 @@ document.getElementById('run').onclick = scan;
 """
 
 
-def build() -> Path:
+def build(watch: Path | None = None) -> Path:
+    now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     st, attack_rows = attacks_table()
     sw, sweep_rows = sweep()
-    watch = ROOT / "research" / "watch_latest.jsonl"   # пишет только автоматический прогон (.github/workflows/pages.yml)
+    watch = watch or ROOT / "research" / "watch_latest.jsonl"   # пишет только автоматический прогон (.github/workflows/pages.yml)
     wsec = ""
     if watch.exists() and watch.stat().st_size:
         ws, wrows = sweep(watch)
@@ -147,7 +148,6 @@ def build() -> Path:
 <div class="tw"><table><thead><tr><th>pool created (UTC)</th><th>token</th><th>program</th><th>fields</th><th>risk</th><th>result</th></tr></thead><tbody>
 {wrows}
 </tbody></table></div>"""
-    now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Poisoned-Data Firewall — stops instructions hidden in Solana token data from steering AI agents</title>
 <meta name="description" content="A firewall between Solana token data and AI trading agents: removes instruction-like text from token metadata, checks every claim against CoinGecko and the Solana chain, signs each verdict with Ed25519 + ML-DSA-87.">

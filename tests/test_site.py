@@ -19,3 +19,19 @@ def test_site_builds_with_real_numbers():
     assert f"{a['blocked']}/{a['attacks']}" in html
     assert "Data provided by" in html and "On-chain data provided by" in html
     assert (page.parent / "detect.py").read_bytes() == (ROOT / "pdfw" / "detect.py").read_bytes()
+
+
+def test_site_shows_the_automatic_run(tmp_path):
+    """Раздел автоматического обхода (его пишет GitHub Actions) собирается и считает строки файла."""
+    spec = importlib.util.spec_from_file_location("site_build2", ROOT / "site" / "build.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    w = tmp_path / "watch.jsonl"
+    rows = [{"mint": f"Mint{i:040d}", "program": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", "pool": f"solana_P{i}",
+             "created": f"2026-12-14T18:3{i}:00Z", "fields": 4, "score": 0, "categories": [], "findings": [],
+             "errors": ["geckoterminal: HTTP 429"] if i == 0 else []} for i in range(3)]
+    w.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    html = m.build(w).read_text(encoding="utf-8")
+    assert "Latest automatic run" in html and "3 new tokens, 12 text fields" in html
+    assert "did not answer: 1" in html
+    m.build(tmp_path / "missing.jsonl")  # без файла раздел просто не выводится
