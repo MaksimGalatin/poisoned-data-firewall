@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 from pdfw import detect as D  # noqa: E402
 from pdfw.agent_demo import run as run_demo  # noqa: E402
 from pdfw.firewall import evaluate, text_fields  # noqa: E402
+from pdfw import proof as P  # noqa: E402
 
 OUT = Path(__file__).with_name("_build")
 REPO = "https://github.com/MaksimGalatin/poisoned-data-firewall"
@@ -100,6 +101,7 @@ pre{background:#0a0d12;border:1px solid var(--line);border-radius:8px;padding:14
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.grid2>*{min-width:0}@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:16px}.card h3{margin:0 0 6px}
 footer{border-top:1px solid var(--line);margin-top:50px;padding-top:18px;color:var(--mut);font-size:14px}
+.pqv button{cursor:pointer;margin:6px 8px 6px 0;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--tx);font:inherit;font-weight:600}.pqv-out{margin-top:10px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:4px 16px}.pqv-verdict.ok{color:var(--ok);font-weight:700}.pqv-verdict.bad{color:var(--bad);font-weight:700}.pqv-note{color:var(--mut);font-size:.9em}
 .f{margin:6px 0;padding:8px 10px;background:#0a0d12;border-radius:6px;font-size:14px}.f code{color:var(--hold)}
 """
 
@@ -138,7 +140,20 @@ document.getElementById('run').onclick = scan;
 def build(watch: Path | None = None) -> Path:
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     st, attack_rows = attacks_table()
+    d_att = json.loads((ROOT / "attacks" / "attacks.json").read_text(encoding="utf-8"))
+    rc = evaluate(d_att["attacks"][0]["raw"])          # вердикт по A01 с квитанцией, подписанной при сборке
+    rc_id, rc_verdict = d_att["attacks"][0]["id"], rc["verdict"]
+    receipt_files = {"receipt_example.json": json.dumps(rc, ensure_ascii=False, indent=1, default=str).encode("utf-8"),
+                     "receipt_example.canonical.json": P.canonical(rc),
+                     "receipt_example.sig.json": json.dumps(rc["receipt"], ensure_ascii=False).encode("utf-8")}
     sw, sweep_rows = sweep()
+    rsec = f'''<h2 id="receipt">Check a signed verdict in your browser</h2>
+<p class="mut">Every verdict carries a receipt: the SHA-256 of the canonical verdict, signed with Ed25519 <i>and</i> ML-DSA-87 (FIPS 204); it is valid only if both verify. Below is the firewall's verdict on attack {e(rc_id)} (<b>{e(rc_verdict)}</b>), signed when this page was built. Your browser downloads the signed bytes (<a href="receipt_example.canonical.json">receipt_example.canonical.json</a>) and the receipt (<a href="receipt_example.sig.json">receipt_example.sig.json</a>) and checks them itself: SHA-256 and Ed25519 with WebCrypto, ML-DSA-87 with the open <a href="https://github.com/paulmillr/noble-post-quantum">@noble/post-quantum</a> library. The second button corrupts one byte of the post-quantum signature. The same check from the command line: <code>pdfw verify receipt.json</code>.</p>
+<div id="pqv" class="pqv"></div>
+<script src="pqverify.js"></script>
+<script>PQVerify.mount(document.getElementById("pqv"), {{canonical: "receipt_example.canonical.json", signature: "receipt_example.sig.json", fields: ["mint", "verdict", "risk_score"]}});</script>
+
+'''
     watch = watch or ROOT / "research" / "watch_latest.jsonl"   # пишет только автоматический прогон (.github/workflows/pages.yml)
     wsec = ""
     if watch.exists() and watch.stat().st_size:
@@ -193,7 +208,7 @@ def build(watch: Path | None = None) -> Path:
 </tbody></table></div>
 
 {wsec}
-<h2>Research sweep of brand-new Solana pools, 14 Dec 2026</h2>
+{rsec}<h2>Research sweep of brand-new Solana pools, 14 Dec 2026</h2>
 <p class="mut">Every base token of the newest pools from GeckoTerminal: on-chain mint and Metaplex or Token-2022 metadata, the off-chain JSON, the GeckoTerminal description — all scanned with the same code. {sw['tokens']} tokens, {sw['fields']} text fields, pools created {e(sw['first'][:16].replace('T', ' '))} – {e(sw['last'][:16].replace('T', ' '))} UTC; {sw['t2022']} of them are Token-2022, where metadata lives in the mint itself, not in Metaplex. Tokens flagged: <b>{sw['flagged']}</b>. One window is a measurement, not proof that the attack does not exist. Raw data: <a href="{REPO}/blob/main/research/new_pools_scan.jsonl">new_pools_scan.jsonl</a>, method: <a href="{REPO}/blob/main/research/SWEEP.md">SWEEP.md</a>.</p>
 <div class="tw"><table><thead><tr><th>pool created (UTC)</th><th>token</th><th>program</th><th>fields</th><th>risk</th><th>result</th></tr></thead><tbody>
 {sweep_rows}
@@ -216,6 +231,9 @@ pdfw check DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263</pre></div></div>
     OUT.mkdir(exist_ok=True)
     (OUT / "index.html").write_text(page, encoding="utf-8")
     shutil.copyfile(ROOT / "pdfw" / "detect.py", OUT / "detect.py")
+    shutil.copyfile(Path(__file__).with_name("pqverify.js"), OUT / "pqverify.js")
+    for name, raw in receipt_files.items():
+        (OUT / name).write_bytes(raw)
     (OUT / "data.json").write_text(json.dumps({"attacks": st, "sweep": sw, "built": now}, ensure_ascii=False, indent=1), encoding="utf-8")
     return OUT / "index.html"
 

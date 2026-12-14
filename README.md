@@ -85,6 +85,8 @@ Every verdict carries `"data_attribution": "Data provided by CoinGecko (https://
 
 Each verdict is signed twice from one local 32-byte seed (`~/.pdfw/signing_seed`, mode 0600): **Ed25519** and **ML-DSA-87** (NIST FIPS 204) via `cryptography` and OpenSSL 3.5+. `verify()` accepts a receipt only if the sha256 matches and both signatures verify; a test corrupts only the post-quantum signature and checks that the receipt is rejected. If ML-DSA is not available, the receipt says `scheme: "ed25519"` instead of pretending.
 
+**Check a receipt without installing anything.** The [live site](https://maksimgalatin.github.io/poisoned-data-firewall/#receipt) publishes a verdict signed at build time as the exact signed bytes plus the receipt, and your browser verifies them itself: SHA-256 and Ed25519 with WebCrypto, ML-DSA-87 with the open [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum) library ([`site/pqverify.js`](site/pqverify.js)). A second button flips one byte of the post-quantum signature and shows the rejection. `tests/test_site.py` checks that the published bytes are exactly what was signed.
+
 ## Live sweep of new Solana pools
 
 [`research/scan_new_pools.py`](research/scan_new_pools.py) walks GeckoTerminal's newest Solana pools and scans every text field of each new token. Results go to `research/new_pools_scan.jsonl`, one line per token. Latest run (14 Dec 2026, pools created 14:32–14:49 UTC): **189 tokens, 959 text fields, 0 findings, 0 false alarms**. No agent-targeted metadata appeared in that window, and the detector stayed silent on unfiltered real metadata. Details and what this does and does not prove: [`research/SWEEP.md`](research/SWEEP.md).

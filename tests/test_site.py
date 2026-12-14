@@ -35,3 +35,18 @@ def test_site_shows_the_automatic_run(tmp_path):
     assert "Latest automatic run" in html and "3 new tokens, 12 text fields" in html
     assert "did not answer: 1" in html
     m.build(tmp_path / "missing.jsonl")  # без файла раздел просто не выводится
+
+
+def test_site_receipt_is_the_exact_signed_bytes():
+    """Браузер проверяет квитанцию по receipt_example.canonical.json — это ровно подписанные байты, и квитанция верна."""
+    import hashlib
+    from pdfw import proof as P
+    spec = importlib.util.spec_from_file_location("site_build3", ROOT / "site" / "build.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    out = m.build().parent
+    body = json.loads((out / "receipt_example.json").read_text(encoding="utf-8"))
+    raw = (out / "receipt_example.canonical.json").read_bytes()
+    sig = json.loads((out / "receipt_example.sig.json").read_text(encoding="utf-8"))
+    assert P.verify(body) and raw == P.canonical(body)
+    assert hashlib.sha256(raw).hexdigest() == sig["sha256"]
