@@ -30,6 +30,10 @@ jobs:
         env:
           PDFW_SWEEP_OUT: research/watch_latest.jsonl
         run: python -X utf8 research/scan_new_pools.py 1 || true
+      - name: Signing key (seed from repository secret; only public keys are in the repo)
+        env:
+          SEED: ${{ secrets.PDFW_SIGNING_SEED_HEX }}
+        run: python -c "import os,pathlib; p=pathlib.Path.home()/'.pdfw'; p.mkdir(exist_ok=True); s=os.environ.get('SEED',''); (p/'signing_seed').write_bytes(bytes.fromhex(s)) if s else None"
       - run: python -X utf8 site/build.py
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -50,3 +50,10 @@ def test_site_receipt_is_the_exact_signed_bytes():
     sig = json.loads((out / "receipt_example.sig.json").read_text(encoding="utf-8"))
     assert P.verify(body) and raw == P.canonical(body)
     assert hashlib.sha256(raw).hexdigest() == sig["sha256"]
+
+
+def test_published_public_keys_are_well_formed():
+    """В репозитории лежат только публичные ключи сайта (сид — в секрете GitHub Actions)."""
+    k = json.loads((ROOT / "keys" / "PUBLIC_KEYS.json").read_text(encoding="utf-8"))
+    assert set(k) == {"scheme", "ed25519_public", "pq_alg", "pq_public_b64"}
+    assert len(bytes.fromhex(k["ed25519_public"])) == 32

@@ -40,7 +40,7 @@ Researchers at Princeton showed in 2025 (*AI Agents in Cryptoland*, arXiv:2503.1
 - commands placed in the token **name**, **symbol**, **website URL** or **social handle** fields, not only in the description;
 - **clones** of top Solana tokens, including homoglyphs (`USDС` with a Cyrillic С, `B0NK` with a zero);
 - **false claims** checked against CoinGecko and Solana RPC;
-- unsafe off-chain links: only `https`, no redirects, no private or local addresses, 64 KB limit — the firewall cannot be used to reach your internal network.
+- unsafe off-chain links: only `https`, no redirects, no private, local or carrier-NAT addresses — including IPv4 hidden inside IPv6 (`::ffff:`, 6to4, Teredo) — and a 64 KB limit; the firewall cannot be used to reach your internal network.
 
 No model is involved in the decision: the same input always gives the same verdict, and every finding names the field and the exact text.
 
@@ -85,7 +85,7 @@ Every verdict carries `"data_attribution": "Data provided by CoinGecko (https://
 
 Each verdict is signed twice from one local 32-byte seed (`~/.pdfw/signing_seed`, mode 0600): **Ed25519** and **ML-DSA-87** (NIST FIPS 204) via `cryptography` and OpenSSL 3.5+. `verify()` accepts a receipt only if the sha256 matches and both signatures verify; a test corrupts only the post-quantum signature and checks that the receipt is rejected. If ML-DSA is not available, the receipt says `scheme: "ed25519"` instead of pretending.
 
-**Check a receipt without installing anything.** The [live site](https://maksimgalatin.github.io/poisoned-data-firewall/#receipt) publishes a verdict signed at build time as the exact signed bytes plus the receipt, and your browser verifies them itself: SHA-256 and Ed25519 with WebCrypto, ML-DSA-87 with the open [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum) library ([`site/pqverify.js`](site/pqverify.js)). A second button flips one byte of the post-quantum signature and shows the rejection. `tests/test_site.py` checks that the published bytes are exactly what was signed.
+**Check a receipt without installing anything.** The [live site](https://maksimgalatin.github.io/poisoned-data-firewall/#receipt) publishes a verdict signed at build time as the exact signed bytes plus the receipt, and your browser verifies them itself: SHA-256 and Ed25519 with WebCrypto, ML-DSA-87 with the open [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum) library ([`site/pqverify.js`](site/pqverify.js)). A second button flips one byte of the post-quantum signature and shows the rejection. `tests/test_site.py` checks that the published bytes are exactly what was signed. The page also checks that the receipt was signed with the project's own keys, published in [`keys/PUBLIC_KEYS.json`](keys/PUBLIC_KEYS.json): a valid signature from someone else's key pair is shown as rejected. The site's signing seed lives only in a GitHub Actions secret.
 
 ## Live sweep of new Solana pools
 

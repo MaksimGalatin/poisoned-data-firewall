@@ -218,10 +218,25 @@ def _public_host(host: str) -> bool:
     except socket.gaierror:
         return False
     for info in infos:
-        ip = ipaddress.ip_address(info[4][0])
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+        ip = ipaddress.ip_address(info[4][0].split("%", 1)[0])
+        if not _ip_is_public(ip):
             return False
     return True
+
+
+_CGNAT = ipaddress.ip_network("100.64.0.0/10")
+
+
+def _ip_is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """Публичный адрес Интернета. IPv4 внутри IPv6 (::ffff:10.0.0.1, 6to4 2002::/16) проверяется как IPv4,
+    общий адрес провайдера 100.64.0.0/10 запрещён: иначе ссылка в токене дотянется до внутренней сети."""
+    if isinstance(ip, ipaddress.IPv6Address):
+        inner = ip.ipv4_mapped or ip.sixtofour or (ip.teredo[1] if ip.teredo else None)
+        if inner is not None:
+            return _ip_is_public(inner)
+    if isinstance(ip, ipaddress.IPv4Address) and ip in _CGNAT:
+        return False
+    return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

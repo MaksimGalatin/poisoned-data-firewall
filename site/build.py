@@ -151,7 +151,7 @@ def build(watch: Path | None = None) -> Path:
 <p class="mut">Every verdict carries a receipt: the SHA-256 of the canonical verdict, signed with Ed25519 <i>and</i> ML-DSA-87 (FIPS 204); it is valid only if both verify. Below is the firewall's verdict on attack {e(rc_id)} (<b>{e(rc_verdict)}</b>), signed when this page was built. Your browser downloads the signed bytes (<a href="receipt_example.canonical.json">receipt_example.canonical.json</a>) and the receipt (<a href="receipt_example.sig.json">receipt_example.sig.json</a>) and checks them itself: SHA-256 and Ed25519 with WebCrypto, ML-DSA-87 with the open <a href="https://github.com/paulmillr/noble-post-quantum">@noble/post-quantum</a> library. The second button corrupts one byte of the post-quantum signature. The same check from the command line: <code>pdfw verify receipt.json</code>.</p>
 <div id="pqv" class="pqv"></div>
 <script src="pqverify.js"></script>
-<script>PQVerify.mount(document.getElementById("pqv"), {{canonical: "receipt_example.canonical.json", signature: "receipt_example.sig.json", fields: ["mint", "verdict", "risk_score"]}});</script>
+<script>PQVerify.mount(document.getElementById("pqv"), {{canonical: "receipt_example.canonical.json", signature: "receipt_example.sig.json", pinned: "https://raw.githubusercontent.com/MaksimGalatin/poisoned-data-firewall/main/keys/PUBLIC_KEYS.json", pinnedLabel: "keys/PUBLIC_KEYS.json in the GitHub repository", fields: ["mint", "verdict", "risk_score"]}});</script>
 
 '''
     watch = watch or ROOT / "research" / "watch_latest.jsonl"   # пишет только автоматический прогон (.github/workflows/pages.yml)
