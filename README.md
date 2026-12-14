@@ -148,7 +148,7 @@ Tools: `check_token`, `check_tokens` (up to 25 mints in one call), `recheck_befo
 ## For the agent's owner, for chat, for ElizaOS
 
 - **`pdfw explain <mint | verdict.json>`** prints a plain-language report: what was found, what each finding means, what the agent should do, where every fact came from and the receipt to verify.
-- **Telegram bot:** `TELEGRAM_BOT_TOKEN=… python -m pdfw.telegram_bot` — send a mint, get ALLOW / HOLD / BLOCK with reasons (the token comes only from the environment; the bot never buys or signs).
+- **Telegram bot — live: [@pdfw_firewall_bot](https://t.me/pdfw_firewall_bot).** Runs as a Vercel webhook (`api/telegram.py`, secret header checked); to host your own: `TELEGRAM_BOT_TOKEN=… python -m pdfw.telegram_bot` — send a mint, get ALLOW / HOLD / BLOCK with reasons (the token comes only from the environment; the bot never buys or signs).
 - **ElizaOS action:** `integrations/elizaos/pdfwAction.mjs` adds `CHECK_SOLANA_TOKEN`; it runs the local `pdfw` CLI and returns only `summary_for_model`, never the creator's text. Tested in CI with `node integrations/elizaos/test_action.mjs`.
 - **More checks:** the token's external JSON is fetched a second time as a browser — different text for a browser than for a checker is **cloaking** (HOLD); the **creator's history** (fee payer of the token's first transaction, wallet age, other tokens launched in their last 40 transactions and how many of them are dead) holds serial launchers; swap **routes** are checked against Jupiter's venue registry and the agent's `allow_venues` / `deny_venues` policy, and more than 4 hops is a HOLD.
 
