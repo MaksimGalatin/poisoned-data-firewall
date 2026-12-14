@@ -36,7 +36,7 @@ def answer_for(text: str, *, check: Callable[[str], dict[str, Any]] | None = Non
         lines += ["• " + str(x)[:220] for x in (r.get("reasons") or [])[:4]]
         sha = (r.get("receipt") or {}).get("sha256")
         if sha:
-            lines.append(f"Signed receipt {sha[:16]}…")
+            lines.append(f"Receipt sha256 {sha[:16]}…")
         out.append("\n".join(lines))
     return ("\n\n".join(out))[:4000]
 

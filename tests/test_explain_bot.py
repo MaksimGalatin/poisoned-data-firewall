@@ -24,3 +24,22 @@ def test_bot_answers_and_runs_once():
     sent = []
     api = lambda t, m, p, timeout=35: ({"result": [{"update_id": 1, "message": {"chat": {"id": 5}, "text": "hi"}}]} if m == "getUpdates" else sent.append(p) or {})
     assert run("T", api=api, once=True, check=fake) == 1 and sent[0]["chat_id"] == 5
+
+
+def test_webhook_secret_and_reply(monkeypatch):
+    import importlib.util, sys
+    spec = importlib.util.spec_from_file_location("tgwh", str(Path(__file__).resolve().parents[1] / "api" / "telegram.py"))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    assert m.handle_update(b"{}", "x") == 503
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "T"); monkeypatch.setenv("TELEGRAM_WEBHOOK_SECRET", "s")
+    assert m.handle_update(b"{}", "bad") == 401
+    sent = []
+    upd = json.dumps({"message": {"chat": {"id": 3}, "text": "hello"}}).encode()
+    assert m.handle_update(upd, "s", send=sent.append) == 200 and json.loads(sent[0])["chat_id"] == 3
+
+
+def test_seed_from_environment(monkeypatch):
+    from pdfw import proof
+    monkeypatch.setenv("PDFW_SIGNING_SEED_HEX", "11" * 32)
+    assert proof._seed() == bytes.fromhex("11" * 32)

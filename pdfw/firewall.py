@@ -61,7 +61,8 @@ def collect(mint: str) -> dict[str, Any]:
     off2 = None   # тот же внешний JSON глазами браузера: сайт может показывать агенту и человеку разное
     if off and not off.get("_error") and not off.get("_blocked"):
         off2 = _try(lambda: S.offchain_json((mp or {}).get("uri", ""), ua=S.BROWSER_UA), optional, "offchain_recheck")
-    dev = _try(lambda: S.creator_history(mint), optional, "creator_history") if mi and mi.get("is_mint") and not any(k.get("address") == mint for k in (known or {}).values()) else None
+    fast = os.environ.get("PDFW_FAST") == "1"   # бот и вебхук: без долгого обхода истории создателя
+    dev = None if fast else _try(lambda: S.creator_history(mint), optional, "creator_history") if mi and mi.get("is_mint") and not any(k.get("address") == mint for k in (known or {}).values()) else None
     site = next((u for u in [(off or {}).get("external_url"), (off or {}).get("website")] + list((gt or {}).get("websites") or [])
                  if isinstance(u, str) and u.strip()), None)
     domain = _try(lambda: S.domain_age_days(site), optional, "rdap") if site else None

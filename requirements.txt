@@ -1,0 +1,2 @@
+solders>=0.21
+cryptography>=46

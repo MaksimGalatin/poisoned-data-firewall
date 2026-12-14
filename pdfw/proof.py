@@ -30,6 +30,9 @@ KEY_FILE = Path(os.environ.get("PDFW_CACHE", Path.home() / ".pdfw")) / "signing_
 
 
 def _seed() -> bytes:
+    env = os.environ.get("PDFW_SIGNING_SEED_HEX", "").strip()   # на сервере без диска (Vercel) ключ приходит из окружения
+    if env:
+        return bytes.fromhex(env)[:32]
     KEY_FILE.parent.mkdir(parents=True, exist_ok=True)
     if KEY_FILE.exists():
         return KEY_FILE.read_bytes()[:32]

@@ -1,0 +1,6 @@
+research/
+build/
+docs/
+site/
+tests/
+*.egg-info/
