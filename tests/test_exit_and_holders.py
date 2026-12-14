@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+"""Выход из позиции и концентрация: те же правила, что в живой проверке, на сохранённых данных."""
+import json
+from pathlib import Path
+
+from pdfw.firewall import evaluate
+from pdfw.swap import sell_back
+
+ROOT = Path(__file__).resolve().parents[1]
+CLEAN = json.loads((ROOT / "attacks" / "attacks.json").read_text(encoding="utf-8"))["clean"][0]["raw"]
+
+
+def verdict_with(**extra):
+    return evaluate({**CLEAN, **extra})
+
+
+def test_honeypot_sale_returning_a_third_is_blocked():
+    r = verdict_with(sell_back={"checked": True, "routable": True, "test_sale_usd": 20, "loss_pct": 67.0})
+    assert r["verdict"] == "BLOCK" and any("honeypot" in x for x in r["reasons"])
+
+
+def test_no_sell_route_is_a_hold():
+    r = verdict_with(sell_back={"checked": True, "routable": False, "reason": "no route"})
+    assert r["verdict"] in ("HOLD", "BLOCK") and any("no route to sell" in x for x in r["reasons"])
+
+
+def test_extreme_holder_concentration_is_a_hold():
+    r = verdict_with(holders={"top1_pct": 60.0, "top10_pct": 97.0, "accounts": 10}, known={})
+    assert any("10 largest accounts" in x for x in r["reasons"])
+
+
+def test_sell_back_measures_loss_against_coingecko_price():
+    q = lambda i, o, raw: {"out_amount_raw": int(0.1 * 1e9), "price_impact_pct": 0.5, "route": ["T"]}   # 0.1 SOL за $20 токенов
+    r = sell_back("TokenMint1111", 6, 0.002, quote_fn=q, sol_price_fn=lambda m: (60.0, "t"))
+    assert r["routable"] and r["received_usd"] == 6.0 and r["loss_pct"] == 70.0
+
+
+def test_unavailable_optional_checks_do_not_worsen_the_verdict():
+    base = evaluate({**CLEAN})["verdict"]
+    assert verdict_with(optional_unavailable=["holders: RPC HTTP 429"])["verdict"] == base

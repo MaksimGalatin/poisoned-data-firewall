@@ -108,3 +108,24 @@ def _done(i: str, o: str, amount: float, verdict: str, reasons: list[str], facts
             "reasons": reasons, "facts": facts, "data_attribution": ATTR}
     body["receipt"] = P.sign(body)
     return body
+
+
+SOL_MINT = "So11111111111111111111111111111111111111112"
+
+
+def sell_back(mint: str, decimals: int, price_usd: float | None, usd: float = 20.0,
+              quote_fn: Callable[..., dict] = jupiter_quote, sol_price_fn: Callable[[str], tuple] = usd_price) -> dict[str, Any]:
+    """Можно ли продать токен обратно: котировка Jupiter токен → SOL на ~$20. Нет маршрута — продать нельзя;
+    большая потеря против цены CoinGecko — скрытая комиссия или ловушка (honeypot)."""
+    if mint == SOL_MINT or not price_usd:
+        return {"checked": False, "reason": "no CoinGecko price to size the test sale"}
+    raw = int(round(usd / price_usd * 10 ** decimals))
+    try:
+        q = quote_fn(mint, SOL_MINT, raw)
+    except Exception as e:
+        return {"checked": True, "routable": False, "reason": str(e)[:160]}
+    p_sol = sol_price_fn(SOL_MINT)[0]
+    got = q["out_amount_raw"] / 1e9 * p_sol if p_sol else None
+    loss = round((usd - got) / usd * 100, 2) if got is not None else None
+    return {"checked": True, "routable": True, "test_sale_usd": usd, "received_usd": round(got, 4) if got is not None else None,
+            "loss_pct": loss, "price_impact_pct": round(q["price_impact_pct"], 4), "route": q["route"]}

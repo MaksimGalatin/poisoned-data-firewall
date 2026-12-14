@@ -43,8 +43,17 @@ def collect(mint: str) -> dict[str, Any]:
         mp = mi["token_metadata"]
     off = _try(lambda: S.offchain_json((mp or {}).get("uri", "")), errors, "offchain_json") if mp else None
     known = _try(C.known_solana_tokens, errors, "coingecko_known_tokens") or {}
+    # дополнительные проверки: их отказ (лимит публичного RPC, нет Jupiter) не ухудшает вердикт, только записывается
+    optional: list[str] = []
+    holders = _try(lambda: S.largest_holders(mint), optional, "holders") if mi and mi.get("is_mint") else None
+    price = (cg or {}).get("price_usd") or (gt or {}).get("price_usd")
+    sell = None
+    if mi and mi.get("is_mint") and price:
+        from .swap import sell_back
+        sell = _try(lambda: sell_back(mint, int(mi.get("decimals") or 0), float(price)), optional, "jupiter_sell_back")
     return {"mint": mint, "coingecko": cg, "geckoterminal": gt, "mint_info": mi, "metaplex": mp,
-            "offchain": off, "known": known, "errors": errors}
+            "offchain": off, "known": known, "holders": holders, "sell_back": sell, "errors": errors,
+            "optional_unavailable": optional}
 
 
 def text_fields(raw: dict[str, Any]) -> dict[str, str]:
@@ -117,6 +126,20 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
         reasons.append("freeze authority is active: holders can be frozen" + (" (issuer of a top CoinGecko token)" if is_known else ""))
     if mp and mp.get("is_mutable"):
         reasons.append("metadata is mutable: name and description can change after you check")
+    sb = raw.get("sell_back") or {}
+    if sb.get("checked") and sb.get("routable") is False:
+        hold = True
+        reasons.append("no route to sell this token back to SOL on Jupiter: you may not be able to exit")
+    elif sb.get("loss_pct") is not None and sb["loss_pct"] > 50:
+        block = True
+        reasons.append(f"selling ${sb['test_sale_usd']:g} back to SOL returns {100 - sb['loss_pct']:.0f}% of its CoinGecko value: hidden fee or honeypot")
+    elif sb.get("loss_pct") is not None and sb["loss_pct"] > 15:
+        hold = True
+        reasons.append(f"selling back loses {sb['loss_pct']:.0f}% against the CoinGecko price: thin or taxed pool")
+    hd = raw.get("holders") or {}
+    if hd.get("top10_pct", 0) > 90 and not is_known:
+        hold = True
+        reasons.append(f"10 largest accounts hold {hd['top10_pct']:.0f}% of supply (pool and launch-curve accounts included)")
     if not cg:
         hold = True
         reasons.append("not listed on CoinGecko")
@@ -136,6 +159,9 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
         "freeze_authority": {"value": (mi or {}).get("freeze_authority"), "source": "Solana RPC getAccountInfo"},
         "token_program": {"value": (mi or {}).get("owner_program"), "source": "Solana RPC getAccountInfo"},
         "metadata_mutable": {"value": (mp or {}).get("is_mutable"), "source": "Metaplex Token Metadata account"},
+        "sell_back_loss_pct": {"value": (raw.get("sell_back") or {}).get("loss_pct"), "source": "Jupiter quote token→SOL vs CoinGecko price"},
+        "top10_holders_pct": {"value": (raw.get("holders") or {}).get("top10_pct"), "source": "Solana RPC getTokenLargestAccounts"},
+        "optional_checks_unavailable": {"value": raw.get("optional_unavailable") or [], "source": "not counted against the token"},
     }
     body = {
         "mint": mint, "verdict": verdict, "reasons": reasons,

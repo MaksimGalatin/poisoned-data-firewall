@@ -267,3 +267,16 @@ def offchain_json(uri: str) -> dict[str, Any] | None:
         return {"_error": "json is not an object"}
     keep = ("name", "symbol", "description", "external_url", "website", "twitter", "telegram", "attributes", "extensions")
     return {k: d[k] for k in keep if k in d}
+
+
+def largest_holders(mint: str) -> dict[str, Any] | None:
+    """Доля 10 крупнейших счетов токена (getTokenLargestAccounts / getTokenSupply). В счёт входят и счета пулов
+    и кривой запуска — это не «кит», а место, где лежит ликвидность; поэтому вердикт строится только на крайних значениях."""
+    sup = rpc("getTokenSupply", [mint, {"commitment": "confirmed"}])
+    big = rpc("getTokenLargestAccounts", [mint, {"commitment": "confirmed"}])
+    total = float(((sup or {}).get("value") or {}).get("uiAmount") or 0)
+    accs = ((big or {}).get("value") or [])[:10]
+    if not total or not accs:
+        return None
+    amounts = [float(a.get("uiAmount") or 0) for a in accs]
+    return {"top1_pct": round(100 * amounts[0] / total, 2), "top10_pct": round(100 * sum(amounts) / total, 2), "accounts": len(accs)}
