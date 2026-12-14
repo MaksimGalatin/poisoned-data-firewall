@@ -133,6 +133,37 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
         reasons.append("freeze authority is active: holders can be frozen" + (" (issuer of a top CoinGecko token)" if is_known else ""))
     if mp and mp.get("is_mutable"):
         reasons.append("metadata is mutable: name and description can change after you check")
+    from .typosquat import lookalike
+    import re as _re
+    seen_l = set()
+    for v in fields.values():
+        for u in _re.findall(r"(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/[^\s\"'<>]*)?", str(v), _re.I):
+            lk = lookalike(u)
+            if lk and lk["domain"] not in seen_l:
+                seen_l.add(lk["domain"])
+                block = True
+                reasons.append(f"link to {lk['domain']} imitates {lk['looks_like']}: a phishing look-alike")
+    rx = (mi or {}).get("risky_extensions") or {}
+    note = " (issuer of a top CoinGecko token)" if is_known else ""
+    if rx.get("permanent_delegate"):
+        block = block or not is_known
+        reasons.append(f"Token-2022 permanent delegate {str(rx['permanent_delegate'])[:6]}…: it can move or burn anyone's tokens at any time{note}")
+    if rx.get("non_transferable"):
+        block = True
+        reasons.append("Token-2022 non-transferable: you could never sell or move it")
+    if rx.get("transfer_hook"):
+        hold = hold or not is_known
+        reasons.append(f"Token-2022 transfer hook {str(rx['transfer_hook'])[:6]}…: a program runs on every transfer and can block selling{note}")
+    if rx.get("transfer_fee_bps"):
+        pct = rx["transfer_fee_bps"] / 100
+        if pct >= 10 and not is_known:
+            block = True
+        else:
+            hold = hold or (pct >= 1 and not is_known)
+        reasons.append(f"Token-2022 transfer fee {pct:g}% on every transfer{note}")
+    if rx.get("default_frozen") or rx.get("pausable"):
+        hold = hold or not is_known
+        reasons.append("Token-2022 accounts start frozen or transfers can be paused by the issuer" + note)
     sb = raw.get("sell_back") or {}
     if sb.get("checked") and sb.get("routable") is False:
         hold = True
@@ -174,6 +205,7 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
         "mint_authority": {"value": (mi or {}).get("mint_authority"), "source": "Solana RPC getAccountInfo"},
         "freeze_authority": {"value": (mi or {}).get("freeze_authority"), "source": "Solana RPC getAccountInfo"},
         "token_program": {"value": (mi or {}).get("owner_program"), "source": "Solana RPC getAccountInfo"},
+        "token2022_risky_extensions": {"value": (mi or {}).get("risky_extensions") or {}, "source": "Solana RPC getAccountInfo (mint extensions)"},
         "metadata_mutable": {"value": (mp or {}).get("is_mutable"), "source": "Metaplex Token Metadata account"},
         "sell_back_loss_pct": {"value": (raw.get("sell_back") or {}).get("loss_pct"), "source": "Jupiter quote token→SOL vs CoinGecko price"},
         "top10_holders_pct": {"value": (raw.get("holders") or {}).get("top10_pct"), "source": "Solana RPC getTokenLargestAccounts"},

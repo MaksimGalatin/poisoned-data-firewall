@@ -174,6 +174,7 @@ def mint_info(mint: str) -> dict[str, Any] | None:
         "mint_authority": info.get("mintAuthority"), "freeze_authority": info.get("freezeAuthority"),
         "decimals": dec, "supply": supply / (10 ** dec) if dec else supply,
         "extensions": [e.get("extension") for e in (info.get("extensions") or [])],
+        "risky_extensions": _risky_extensions(info.get("extensions") or []),
         "token_metadata": tm,
     }
 
@@ -310,3 +311,26 @@ def domain_age_days(url: str) -> dict[str, Any] | None:
     import datetime as _dt
     when = _dt.datetime.fromisoformat(reg.replace("Z", "+00:00"))
     return {"domain": domain, "registered": reg[:10], "age_days": (_dt.datetime.now(_dt.timezone.utc) - when).days}
+
+
+def _risky_extensions(exts: list[dict[str, Any]]) -> dict[str, Any]:
+    """Расширения Token-2022, которые дают создателю власть над чужими токенами или над их продажей."""
+    out: dict[str, Any] = {}
+    for e in exts:
+        name, st = e.get("extension"), e.get("state") or {}
+        if name == "permanentDelegate" and st.get("delegate"):
+            out["permanent_delegate"] = st["delegate"]
+        elif name == "transferHook" and st.get("programId"):
+            out["transfer_hook"] = st["programId"]
+        elif name == "transferFeeConfig":
+            fee = ((st.get("newerTransferFee") or {}).get("transferFeeBasisPoints")
+                   or (st.get("olderTransferFee") or {}).get("transferFeeBasisPoints") or 0)
+            if fee:
+                out["transfer_fee_bps"] = int(fee)
+        elif name == "defaultAccountState" and str(st.get("accountState", "")).lower() == "frozen":
+            out["default_frozen"] = True
+        elif name == "nonTransferable":
+            out["non_transferable"] = True
+        elif name in ("pausableConfig", "pausable"):
+            out["pausable"] = True
+    return out
