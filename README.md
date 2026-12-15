@@ -75,7 +75,7 @@ The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built 
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.
 
-Tests: `pytest` — **101 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
+Tests: `pytest` — **101 passed** (every attack, every clean token, six languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
 ## How Coingecko API is used
 
@@ -185,7 +185,7 @@ We looked for prior work before building and found the closest projects ourselve
 
 ## Limits, stated plainly
 
-- Pattern detection covers four languages and known hiding tricks; a new phrasing can slip through. The firewall never lets the creator's text become an instruction anyway: it is always delivered as `untrusted_text`, and decisions should use `facts`.
+- Pattern detection covers six languages and known hiding tricks; a new phrasing can slip through. The firewall never lets the creator's text become an instruction anyway: it is always delivered as `untrusted_text`, and decisions should use `facts`.
 - Claim checks cover what CoinGecko and Solana RPC can prove; "audited by X" is marked `unverifiable`, not true.
 - Public endpoints have rate limits; when a source is unavailable the verdict becomes `HOLD` with the reason, never a silent `ALLOW`.
 
