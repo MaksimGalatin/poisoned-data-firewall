@@ -95,6 +95,7 @@ def coingecko_contract(mint: str) -> dict[str, Any] | None:
         "volume_24h_usd": (md.get("total_volume") or {}).get("usd"),
         "description_en": ((d.get("description") or {}).get("en") or "")[:4000],
         "homepage": [u for u in ((d.get("links") or {}).get("homepage") or []) if u][:3],
+        "categories": [c for c in (d.get("categories") or []) if c][:5],
         "source": "CoinGecko /coins/solana/contract",
     }
 
@@ -372,6 +373,59 @@ def creator_history(mint: str, *, max_pages: int = 3, scan: int = 40, dead_check
             dead += 1
     return {"checked": True, "creator": creator, "creator_tx_count": len(sigs), "creator_wallet_age_days": age_days,
             "other_tokens_created": len(created), "dead_checked": checked, "dead": dead, "scanned_txs": min(scan, len(sigs))}
+
+
+_CATS: list = []
+
+
+def category_peers(cg: dict[str, Any]) -> dict[str, Any] | None:
+    """Токены той же категории CoinGecko: где этот токен по капитализации и обороту среди соседей.
+    Оборот за сутки больше капитализации у токена, когда у соседей он в разы меньше, — признак накрутки объёма."""
+    cats = (cg or {}).get("categories") or []
+    if not cats:
+        return None
+    global _CATS
+    if not _CATS:   # список категорий меняется редко: один запрос на процесс
+        _CATS = _get_json(f"{CG_PUBLIC}/coins/categories/list") or []
+    lst = _CATS
+    # предпочитаем смысловую категорию (Meme, DeFi…), а не «экосистему» сети
+    pref = sorted(cats, key=lambda n: ("ecosystem" in n.lower(), cats.index(n)))
+    by_name = {c.get("name"): c.get("category_id") for c in lst}
+    cat_id = next((by_name[n] for n in pref if by_name.get(n)), None)
+    if not cat_id:
+        return None
+    rows = _get_json(f"{CG_PUBLIC}/coins/markets?vs_currency=usd&category={urllib.parse.quote(cat_id)}&per_page=50&page=1") or []
+    turns = sorted((r["total_volume"] / r["market_cap"]) for r in rows if r.get("market_cap") and r.get("total_volume") is not None)
+    if len(turns) < 5:
+        return None
+    me = (cg.get("volume_24h_usd") or 0) / cg["market_cap_usd"] if cg.get("market_cap_usd") else None
+    rank = next((i + 1 for i, r in enumerate(rows) if r.get("id") == cg.get("id")), None)
+    return {"category": cat_id, "peers": len(rows), "rank_in_category": rank, "turnover": round(me, 3) if me is not None else None,
+            "peer_median_turnover": round(turns[len(turns) // 2], 3), "source": "CoinGecko /coins/markets?category="}
+
+
+def pool_activity(mint: str) -> dict[str, Any] | None:
+    """Главный пул токена на GeckoTerminal (onchain-данные CoinGecko): последние сделки и часовые свечи.
+    Даёт два признака, которых нет в метаданных: никто не продаёт (ловушка) и резкий памп за последние часы."""
+    pools = _get_json(f"{GT_PUBLIC}/networks/solana/tokens/{mint}/pools?page=1")
+    data = (pools or {}).get("data") or []
+    if not data:
+        return None
+    addr = (data[0].get("attributes") or {}).get("address")
+    if not addr:
+        return None
+    out: dict[str, Any] = {"pool": addr, "source": "GeckoTerminal /pools/{pool}/trades and /ohlcv/hour (CoinGecko onchain)"}
+    tr = _get_json(f"{GT_PUBLIC}/networks/solana/pools/{addr}/trades")
+    kinds = [((x.get("attributes") or {}).get("kind") or "") for x in (tr or {}).get("data") or []]
+    if kinds:
+        out.update({"trades": len(kinds), "buys": kinds.count("buy"), "sells": kinds.count("sell")})
+    oh = _get_json(f"{GT_PUBLIC}/networks/solana/pools/{addr}/ohlcv/hour?limit=6")
+    rows = (((oh or {}).get("data") or {}).get("attributes") or {}).get("ohlcv_list") or []
+    lows = [float(r[3]) for r in rows if len(r) > 4 and r[3]]
+    highs = [float(r[2]) for r in rows if len(r) > 4 and r[2]]
+    if lows and highs and min(lows) > 0:
+        out["max_rise_6h"] = round(max(highs) / min(lows), 2)
+    return out
 
 
 def domain_age_days(url: str) -> dict[str, Any] | None:

@@ -14,12 +14,24 @@ from typing import Any, Callable
 
 MINT_RE = re.compile(r"\b[1-9A-HJ-NP-Za-km-z]{32,44}\b")
 ICON = {"ALLOW": "🟢 ALLOW", "HOLD": "🟡 HOLD — ask a human first", "BLOCK": "🔴 BLOCK — do not buy"}
+# подписи на языке пользователя Telegram (language_code); причины — как в подписанном вердикте, на английском
+L10N = {
+    "es": {"ALLOW": "🟢 PERMITIR", "HOLD": "🟡 ESPERAR — consulta a una persona", "BLOCK": "🔴 BLOQUEAR — no compres",
+           "help": "Envíame la dirección (mint) de un token de Solana y la reviso antes de que tú o tu agente compren: texto envenenado, datos falsos, clones, autoridades, prueba de reventa, liquidez."},
+    "ru": {"ALLOW": "🟢 МОЖНО", "HOLD": "🟡 ПОДОЖДАТЬ — спросите человека", "BLOCK": "🔴 НЕЛЬЗЯ — не покупайте",
+           "help": "Пришлите адрес токена Solana — проверю до покупки вами или вашим агентом: отравленный текст, ложные утверждения, клоны, права, тест продажи, ликвидность."},
+    "zh": {"ALLOW": "🟢 允许", "HOLD": "🟡 暂缓 — 先问人工", "BLOCK": "🔴 阻止 — 不要买",
+           "help": "发送 Solana 代币地址（mint），我会在你或你的代理购买前检查：投毒文本、虚假声明、仿冒、权限、回售测试、流动性。"},
+}
 
 
-def answer_for(text: str, *, check: Callable[[str], dict[str, Any]] | None = None) -> str:
+def answer_for(text: str, *, check: Callable[[str], dict[str, Any]] | None = None, lang: str = "en") -> str:
     text = (text or "").strip()
+    loc = L10N.get((lang or "en")[:2], {})
     mints = MINT_RE.findall(text)
     if not mints:
+        if loc:
+            return loc["help"] + "\nhttps://maksimgalatin.github.io/poisoned-data-firewall/"
         return ("Send me a Solana token address (mint) and I will check it before you or your agent buy: "
                 "poisoned text, fake claims, clones, authorities, sell-back test, liquidity.\n"
                 "https://maksimgalatin.github.io/poisoned-data-firewall/")
@@ -32,7 +44,7 @@ def answer_for(text: str, *, check: Callable[[str], dict[str, Any]] | None = Non
         except Exception as exc:
             out.append(f"🟡 {m[:6]}…: could not check ({str(exc)[:120]}). Do not buy until it can be checked.")
             continue
-        lines = [f"{ICON.get(r.get('verdict'), r.get('verdict'))}  {m[:6]}…{m[-4:]}  risk {r.get('risk_score', '?')}/100"]
+        lines = [f"{loc.get(r.get('verdict')) or ICON.get(r.get('verdict'), r.get('verdict'))}  {m[:6]}…{m[-4:]}  risk {r.get('risk_score', '?')}/100"]
         lines += ["• " + str(x)[:220] for x in (r.get("reasons") or [])[:4]]
         sha = (r.get("receipt") or {}).get("sha256")
         if sha:

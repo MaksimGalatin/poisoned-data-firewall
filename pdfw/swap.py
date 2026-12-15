@@ -87,12 +87,21 @@ def usd_price(mint: str) -> tuple[float | None, str]:
     return None, "no price"
 
 
+PRESETS = {
+    "conservative": {"max_trade_usd": 100, "max_gap_pct": 1.0, "max_impact_pct": 1.0},
+    "balanced": {"max_trade_usd": 1000, "max_gap_pct": 2.0, "max_impact_pct": 3.0},
+    "degen": {"max_trade_usd": 5000, "max_gap_pct": 5.0, "max_impact_pct": 8.0},
+}
+
+
 def load_policy(path: str | None = None) -> dict[str, Any]:
     """Политика агента из JSON (PDFW_POLICY или путь): лимит сделки в долларах, допуски, белый и чёрный списки токенов.
     Меняет поведение агента без правки кода; чего нет в файле — берётся по умолчанию."""
     import json
     from pathlib import Path
+    preset = os.environ.get("PDFW_POLICY_PRESET", "")
     pol = {"max_trade_usd": None, "max_gap_pct": 2.0, "max_impact_pct": 3.0, "deny_mints": [], "allow_mints": [], "allow_venues": [], "deny_venues": []}
+    pol.update(PRESETS.get(preset, {}))   # готовые профили: conservative / balanced / degen
     p = path or os.environ.get("PDFW_POLICY", "")
     if p and Path(p).is_file():
         pol.update(json.loads(Path(p).read_text(encoding="utf-8")))

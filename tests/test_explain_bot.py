@@ -43,3 +43,17 @@ def test_seed_from_environment(monkeypatch):
     from pdfw import proof
     monkeypatch.setenv("PDFW_SIGNING_SEED_HEX", "11" * 32)
     assert proof._seed() == bytes.fromhex("11" * 32)
+
+
+def test_service_routes_offline(monkeypatch):
+    import importlib.util, io
+    spec = importlib.util.spec_from_file_location("svc", str(Path(__file__).resolve().parents[1] / "api" / "telegram.py"))
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    o = m.openapi()
+    assert set(o["paths"]) == {"/api/check", "/api/memo", "/mcp", "/api/status"}
+    m._HITS.clear()
+    assert all(m.allow("1.1.1.1", 3) for _ in range(3)) and not m.allow("1.1.1.1", 3)
+    from pdfw.telegram_bot import answer_for
+    assert answer_for("hola", lang="es").startswith("Envíame") and answer_for("x", lang="ru").startswith("Пришлите")
+    fake = lambda mint: {"verdict": "BLOCK", "reasons": ["r"], "receipt": {}}
+    assert answer_for("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", check=fake, lang="zh").startswith("🔴 阻止")

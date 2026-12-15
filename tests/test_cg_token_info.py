@@ -27,3 +27,19 @@ def test_developer_share_holds_and_facts_cite_coingecko():
     assert ev["facts"]["developer_holding_pct"]["source"] == "CoinGecko onchain token info"
     assert ev["facts"]["gt_score"]["value"] == 41.2
     assert "In plain words" in explain(ev)
+
+
+def test_no_sells_and_pump_hold():
+    r = _raw(); r["pool_activity"] = {"trades": 100, "buys": 100, "sells": 0, "max_rise_6h": 8.0}
+    ev = evaluate(r)
+    assert ev["verdict"] in ("HOLD", "BLOCK")
+    assert any("nobody sold" in x for x in ev["reasons"]) and any("rose 8×" in x for x in ev["reasons"])
+    ok = _raw(); ok["pool_activity"] = {"trades": 100, "buys": 60, "sells": 40, "max_rise_6h": 1.2}
+    assert not any("nobody sold" in x or "rose" in x for x in evaluate(ok)["reasons"])
+
+
+def test_category_wash_trading_hold():
+    r = _raw(); r["category_peers"] = {"category": "meme-token", "turnover": 12.0, "peer_median_turnover": 0.2}
+    assert any("wash trading" in x for x in evaluate(r)["reasons"])
+    r["category_peers"] = {"category": "meme-token", "turnover": 0.3, "peer_median_turnover": 0.2}
+    assert not any("wash trading" in x for x in evaluate(r)["reasons"])

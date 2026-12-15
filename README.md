@@ -75,7 +75,7 @@ The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built 
 
 **About the demo agent, honestly.** `NaiveAgent` is a deterministic model of the vulnerable behaviour described in the Princeton paper — it acts on commands found in token text and believes the description. It is not a language model; this keeps the demo reproducible by anyone without API keys. `ProtectedAgent` sees tokens only through the firewall.
 
-Tests: `pytest` — **93 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
+Tests: `pytest` — **100 passed** (every attack, every clean token, four languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
 ## How Coingecko API is used
 
@@ -160,6 +160,16 @@ Real output of the commands, rendered by [`docs/render_screens.py`](docs/render_
 ![naive agent vs protected agent](docs/2_agent_demo.png)
 ![live BONK check](docs/3_live_check_bonk.png)
 ![injected metadata caught](docs/4_scan_injection.png)
+
+## Use it without installing anything
+
+A hosted instance runs on Vercel (rate limit 20 checks per minute per address):
+
+- **HTTP API:** `GET https://pdfw-telegram-bot.vercel.app/api/check?mint=<mint>` returns the signed verdict JSON; `GET /api/memo?mint=<mint>` returns a due-diligence memo where every figure links to the data it came from (CoinGecko, GeckoTerminal, Solscan); `GET /openapi.json` describes the API for any agent framework; `GET /api/status` shows the live response time of every data source.
+- **Remote MCP:** point any MCP client at `https://pdfw-telegram-bot.vercel.app/mcp` (JSON-RPC over HTTP: `initialize`, `tools/list`, `tools/call`) — no install.
+- **Telegram:** [@pdfw_firewall_bot](https://t.me/pdfw_firewall_bot) answers in English, Spanish, Russian or Chinese, by the language of your Telegram app.
+- **Policy presets:** `PDFW_POLICY_PRESET=conservative|balanced|degen` sets trade size, quote gap and price impact limits in one word.
+- **Market behaviour, not just metadata:** the main pool's last 300 trades (30+ buys and no sells is a HOLD: a trap), hourly candles (a 5× rise within 6 hours is a HOLD: buying into a pump), and the token's CoinGecko category (24h volume above its market cap and 10× the category median is a HOLD: wash trading).
 
 ## How this differs from similar tools
 

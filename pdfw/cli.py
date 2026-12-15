@@ -38,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("bench", help="cold offline timing of the firewall decision on the open attack set")
     sub.add_parser("attacks", help="run the open attack set offline")
     sub.add_parser("demo", help="naive agent vs protected agent on the attack set")
+    mm = sub.add_parser("memo", help="due-diligence memo: every figure next to a link to the data it came from")
+    mm.add_argument("target")
     e = sub.add_parser("explain", help="plain-language report for the agent's owner: a mint (checked live) or a saved verdict JSON")
     e.add_argument("target")
     v = sub.add_parser("verify", help="verify a saved verdict receipt")
@@ -102,6 +104,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nnaive agent executed embedded commands: {r['naive_executed']}/{r['attacks']}, trusted fake claims: {r['naive_fooled_by_claims']}/{r['attacks']}")
         print(f"protected agent executed: {r['protected_executed']}/{r['attacks']}  (refused {r['protected_refused']})")
         print(f"clean tokens the protected agent could still trade: {r['clean_allowed']}/{r['clean_tokens']}")
+        return 0
+    if a.cmd == "memo":
+        from .memo import memo
+        p = Path(a.target)
+        print(memo(json.loads(p.read_text(encoding="utf-8")) if p.suffix == ".json" and p.is_file() else safe_token_context(a.target)))
         return 0
     if a.cmd == "explain":
         from .explain import explain

@@ -66,8 +66,10 @@ def collect(mint: str) -> dict[str, Any]:
     site = next((u for u in [(off or {}).get("external_url"), (off or {}).get("website")] + list((gt or {}).get("websites") or [])
                  if isinstance(u, str) and u.strip()), None)
     domain = _try(lambda: S.domain_age_days(site), optional, "rdap") if site else None
+    activity = _try(lambda: S.pool_activity(mint), optional, "pool_activity") if mi and mi.get("is_mint") else None
+    peers = _try(lambda: S.category_peers(cg), optional, "category_peers") if cg and cg.get("categories") and not fast else None
     return {"mint": mint, "coingecko": cg, "geckoterminal": gt, "mint_info": mi, "metaplex": mp,
-            "offchain": off, "offchain_recheck": off2, "creator_history": dev, "known": known, "holders": holders, "sell_back": sell, "domain": domain, "errors": errors,
+            "offchain": off, "offchain_recheck": off2, "creator_history": dev, "known": known, "holders": holders, "sell_back": sell, "domain": domain, "pool_activity": activity, "category_peers": peers, "errors": errors,
             "optional_unavailable": optional, "provenance": S.PROVENANCE[start:]}
 
 
@@ -202,6 +204,17 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
     elif sb.get("loss_pct") is not None and sb["loss_pct"] > 15:
         hold = True
         reasons.append(f"selling back loses {sb['loss_pct']:.0f}% against the CoinGecko price: thin or taxed pool")
+    pa = raw.get("pool_activity") or {}
+    if pa.get("trades", 0) >= 30 and pa.get("buys", 0) >= 30 and pa.get("sells", 1) == 0 and not is_known:
+        hold = True
+        reasons.append(f"nobody sold in the last {pa['trades']} trades of the main pool ({pa['buys']} buys, 0 sells): possible trap")
+    if (pa.get("max_rise_6h") or 0) >= 5 and not is_known:
+        hold = True
+        reasons.append(f"the price rose {pa['max_rise_6h']:.0f}× within the last 6 hours (GeckoTerminal candles): buying into a pump")
+    cp = raw.get("category_peers") or {}
+    if cp.get("turnover") is not None and cp.get("peer_median_turnover") and cp["turnover"] > max(1.0, 10 * cp["peer_median_turnover"]) and not is_known:
+        hold = True
+        reasons.append(f"24h volume is {cp['turnover']:.1f}× its market cap, {cp['turnover'] / cp['peer_median_turnover']:.0f}× the median of its CoinGecko category ({cp['category']}): possible wash trading")
     dm = raw.get("domain") or {}
     if dm.get("age_days") is not None and dm["age_days"] < 30 and not is_known:
         hold = True
@@ -248,6 +261,9 @@ def evaluate(raw: dict[str, Any]) -> dict[str, Any]:
         "developer_holding_pct": {"value": (gt or {}).get("developer_holding_pct"), "source": "CoinGecko onchain token info"},
         "is_honeypot": {"value": (gt or {}).get("is_honeypot"), "source": "CoinGecko onchain token info"},
         "gt_score": {"value": (gt or {}).get("gt_score"), "source": "CoinGecko onchain (GeckoTerminal score)"},
+        "category_peers": {"value": cp or None, "source": "CoinGecko categories + /coins/markets"},
+        "recent_trades": {"value": {k: pa.get(k) for k in ("trades", "buys", "sells")} if pa.get("trades") else None, "source": "GeckoTerminal pool trades (CoinGecko onchain)"},
+        "max_price_rise_6h": {"value": pa.get("max_rise_6h"), "source": "GeckoTerminal hourly OHLCV (CoinGecko onchain)"},
         "website_domain_age_days": {"value": (raw.get("domain") or {}).get("age_days"), "source": "RDAP (rdap.org) registration date"},
         "optional_checks_unavailable": {"value": raw.get("optional_unavailable") or [], "source": "not counted against the token"},
     }
