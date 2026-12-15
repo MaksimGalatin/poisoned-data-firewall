@@ -171,6 +171,10 @@ A hosted instance runs on Vercel (rate limit 20 checks per minute per address):
 - **Policy presets:** `PDFW_POLICY_PRESET=conservative|balanced|degen` sets trade size, quote gap and price impact limits in one word.
 - **Market behaviour, not just metadata:** the main pool's last 300 trades (30+ buys and no sells is a HOLD: a trap), hourly candles (a 5× rise within 6 hours is a HOLD: buying into a pump), and the token's CoinGecko category (24h volume above its market cap and 10× the category median is a HOLD: wash trading).
 
+## Post-quantum encryption
+
+Verdicts are already signed with ML-DSA-87. When an agent hands a verdict, a policy or a watch list to another agent or a human, `python -m pdfw.pqseal` encrypts it for one reader with **X25519 + ML-KEM-1024 (FIPS 203) → HKDF-SHA256 → AES-256-GCM**: `keygen keys.json`, `seal verdict.json reader.public.json > sealed.json`, `open sealed.json keys.json`. Changing any byte of the envelope makes it fail to open (tested). Recorded today, it stays unreadable even to a future quantum computer.
+
 ## How this differs from similar tools
 
 We looked for prior work before building and found the closest projects ourselves; here is the honest comparison.
