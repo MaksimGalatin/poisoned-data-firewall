@@ -57,3 +57,10 @@ def test_service_routes_offline(monkeypatch):
     assert answer_for("hola", lang="es").startswith("Envíame") and answer_for("x", lang="ru").startswith("Пришлите")
     fake = lambda mint: {"verdict": "BLOCK", "reasons": ["r"], "receipt": {}}
     assert answer_for("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", check=fake, lang="zh").startswith("🔴 阻止")
+
+
+def test_bot_hides_raw_errors():
+    from pdfw.telegram_bot import answer_for
+    rep = {"verdict": "HOLD", "risk_score": 0, "reasons": ["some sources unavailable: geckoterminal: HTTP 429 for https://x; 'list' object has no attribute 'get'"]}
+    a = answer_for("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", check=lambda m: rep)
+    assert "HTTP 429" not in a and "attribute" not in a and "try again" in a
