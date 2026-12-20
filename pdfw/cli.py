@@ -75,7 +75,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if r["verdict"] == "ALLOW" else (1 if r["verdict"] == "HOLD" else 2)
     if a.cmd == "bench":
         import time
-        d = json.loads(ATTACKS.read_text(encoding="utf-8"))
+        from .sources import decode_json_strict
+        d = decode_json_strict(ATTACKS.read_text(encoding="utf-8"))
         toks = [x["raw"] for x in d["attacks"]] + [x["raw"] for x in d["clean"]]
         t0 = time.perf_counter(); first = evaluate(toks[0]); cold = (time.perf_counter() - t0) * 1000
         times = []
@@ -86,7 +87,8 @@ def main(argv: list[str] | None = None) -> int:
               f"(offline decision + ML-DSA-87 signature; network time not included)")
         return 0
     if a.cmd == "attacks":
-        d = json.loads(ATTACKS.read_text(encoding="utf-8"))
+        from .sources import decode_json_strict
+        d = decode_json_strict(ATTACKS.read_text(encoding="utf-8"))
         blocked, fp = [], []
         for x in d["attacks"]:
             r = evaluate(x["raw"]); blocked += [x["id"]] if r["verdict"] == "BLOCK" else []
@@ -107,17 +109,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "memo":
         from .memo import memo
+        from .sources import decode_json_strict
         p = Path(a.target)
-        print(memo(json.loads(p.read_text(encoding="utf-8")) if p.suffix == ".json" and p.is_file() else safe_token_context(a.target)))
+        print(memo(decode_json_strict(p.read_text(encoding="utf-8")) if p.suffix == ".json" and p.is_file() else safe_token_context(a.target)))
         return 0
     if a.cmd == "explain":
         from .explain import explain
+        from .sources import decode_json_strict
         p = Path(a.target)
-        r = json.loads(p.read_text(encoding="utf-8")) if p.suffix == ".json" and p.is_file() else safe_token_context(a.target)
+        r = decode_json_strict(p.read_text(encoding="utf-8")) if p.suffix == ".json" and p.is_file() else safe_token_context(a.target)
         print(explain(r))
         return 0
     if a.cmd == "verify":
-        ok = verify(json.loads(Path(a.file).read_text(encoding="utf-8")))
+        from .sources import decode_json_strict
+        ok = verify(decode_json_strict(Path(a.file).read_text(encoding="utf-8")))
         print("receipt valid" if ok else "receipt INVALID")
         return 0 if ok else 1
     return 1

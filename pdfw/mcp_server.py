@@ -94,14 +94,15 @@ def handle(req: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def main() -> int:
+    from .sources import decode_json_strict
     sys.stdout.reconfigure(encoding="utf-8")
     for line in sys.stdin:
         line = line.strip()
         if not line:
             continue
         try:
-            resp = handle(json.loads(line))
-        except json.JSONDecodeError:
+            resp = handle(decode_json_strict(line))
+        except (json.JSONDecodeError, ValueError):
             resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
         if resp is not None:
             sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")

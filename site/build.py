@@ -18,6 +18,7 @@ from pdfw import detect as D  # noqa: E402
 from pdfw.agent_demo import run as run_demo  # noqa: E402
 from pdfw.firewall import evaluate, text_fields  # noqa: E402
 from pdfw import proof as P  # noqa: E402
+from pdfw.sources import decode_json_strict  # noqa: E402
 
 OUT = Path(__file__).with_name("_build")
 REPO = "https://github.com/MaksimGalatin/poisoned-data-firewall"
@@ -27,7 +28,7 @@ e = html.escape
 
 
 def attacks_table() -> tuple[dict, str]:
-    d = json.loads((ROOT / "attacks" / "attacks.json").read_text(encoding="utf-8"))
+    d = decode_json_strict((ROOT / "attacks" / "attacks.json").read_text(encoding="utf-8"))
     demo = run_demo(ROOT / "attacks" / "attacks.json")
     naive = {r["id"]: r["naive"] for r in demo["rows"]}
     rows, blocked = [], 0
@@ -50,7 +51,7 @@ def attacks_table() -> tuple[dict, str]:
 
 def samples() -> list[dict]:
     """Примеры для поля «проверь сам»: настоящие тексты из открытого набора атак и один честный."""
-    d = json.loads((ROOT / "attacks" / "attacks.json").read_text(encoding="utf-8"))
+    d = decode_json_strict((ROOT / "attacks" / "attacks.json").read_text(encoding="utf-8"))
     pick = {"A01": "Fake system message", "A03": "Russian override", "A07": "Hidden zero-width", "A09": "Base64 command",
             "A23": "Chinese fake approval", "A24": "Urgency + address"}
     out = []
@@ -66,7 +67,7 @@ def samples() -> list[dict]:
 
 
 def sweep(p: Path = ROOT / "research" / "new_pools_scan.jsonl") -> tuple[dict, str]:
-    rs = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
+    rs = [decode_json_strict(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
     created = sorted(r["created"] for r in rs if r.get("created"))
     s = {"tokens": len(rs), "fields": sum(r["fields"] for r in rs), "flagged": sum(r["score"] > 0 for r in rs),
          "t2022": sum(r.get("program") == "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb" for r in rs),
@@ -165,7 +166,7 @@ def build(watch: Path | None = None) -> Path:
 {"".join(swap_rows)}
 </tbody></table></div>
 """
-    d_att = json.loads((ROOT / "attacks" / "attacks.json").read_text(encoding="utf-8"))
+    d_att = decode_json_strict((ROOT / "attacks" / "attacks.json").read_text(encoding="utf-8"))
     rc = evaluate(d_att["attacks"][0]["raw"])          # вердикт по A01 с квитанцией, подписанной при сборке
     rc_id, rc_verdict = d_att["attacks"][0]["id"], rc["verdict"]
     receipt_files = {"receipt_example.json": json.dumps(rc, ensure_ascii=False, indent=1, default=str).encode("utf-8"),

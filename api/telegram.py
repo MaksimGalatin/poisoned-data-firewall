@@ -15,6 +15,8 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler
 
+from pdfw.sources import decode_json_strict, safe_urlopen
+
 os.environ.setdefault("PDFW_CACHE", "/tmp/pdfw")
 os.environ.setdefault("PDFW_FAST", "1")
 
@@ -40,7 +42,7 @@ def handle_update(body: bytes, secret_header: str, send=None) -> int:
     if not hmac.compare_digest((secret_header or "").encode(), secret.encode()):
         return 401
     try:
-        upd = json.loads(body or b"{}")
+        upd = decode_json_strict(body or b"{}")
     except ValueError:
         return 200
     msg = upd.get("message") or {}
@@ -54,8 +56,8 @@ def handle_update(body: bytes, secret_header: str, send=None) -> int:
         send(payload)
         return 200
     try:
-        urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=payload,
-                                                      headers={"Content-Type": "application/json"}), timeout=20).read()
+        safe_urlopen(urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=payload,
+                                            headers={"Content-Type": "application/json"}), timeout=20).read()
     except Exception:
         pass
     return 200
@@ -82,7 +84,7 @@ def status() -> dict:
     for name, url in checks.items():
         t0 = time.perf_counter()
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "pdfw-status"}), timeout=10) as r:
+            with safe_urlopen(urllib.request.Request(url, headers={"User-Agent": "pdfw-status"}), timeout=10) as r:
                 code = r.status
         except Exception as e:
             code = getattr(e, "code", None) or str(e)[:60]
@@ -91,8 +93,8 @@ def status() -> dict:
     try:
         req = urllib.request.Request(os.environ.get("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com"),
                                      data=b'{"jsonrpc":"2.0","id":1,"method":"getHealth"}', headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            out["solana_rpc"] = {"health": json.loads(r.read()).get("result"), "ms": round((time.perf_counter() - t0) * 1000)}
+        with safe_urlopen(req, timeout=10) as r:
+            out["solana_rpc"] = {"health": decode_json_strict(r.read()).get("result"), "ms": round((time.perf_counter() - t0) * 1000)}
     except Exception as e:
         out["solana_rpc"] = {"error": str(e)[:60]}
     return {"checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "sources": out}
@@ -142,7 +144,7 @@ class handler(BaseHTTPRequestHandler):
                 return self._send(429, {"jsonrpc": "2.0", "id": None, "error": {"code": -32000, "message": "rate limit"}})
             from pdfw import mcp_server as M
             try:
-                req = json.loads(body or b"{}")
+                req = decode_json_strict(body or b"{}")
             except ValueError:
                 return self._send(400, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}})
             res = [M.handle(r) for r in req] if isinstance(req, list) else M.handle(req)

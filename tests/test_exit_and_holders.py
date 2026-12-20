@@ -61,7 +61,7 @@ def test_every_fetch_is_cached_and_recorded_with_its_sha256(monkeypatch):
 
     def fake(req, timeout=0):
         calls.append(req.full_url); return R(b'{"ok": 1}')
-    monkeypatch.setattr(S.urllib.request, "urlopen", fake)
+    monkeypatch.setattr(S, "safe_urlopen", fake)
     S._CACHE.clear(); n = len(S.PROVENANCE)
     assert S._get_json("https://example.org/a") == {"ok": 1} and S._get_json("https://example.org/a") == {"ok": 1}
     assert len(calls) == 1                                   # второй раз из кеша

@@ -99,12 +99,13 @@ def load_policy(path: str | None = None) -> dict[str, Any]:
     Меняет поведение агента без правки кода; чего нет в файле — берётся по умолчанию."""
     import json
     from pathlib import Path
+    from .sources import decode_json_strict
     preset = os.environ.get("PDFW_POLICY_PRESET", "")
     pol = {"max_trade_usd": None, "max_gap_pct": 2.0, "max_impact_pct": 3.0, "deny_mints": [], "allow_mints": [], "allow_venues": [], "deny_venues": []}
     pol.update(PRESETS.get(preset, {}))   # готовые профили: conservative / balanced / degen
     p = path or os.environ.get("PDFW_POLICY", "")
     if p and Path(p).is_file():
-        pol.update(json.loads(Path(p).read_text(encoding="utf-8")))
+        pol.update(decode_json_strict(Path(p).read_text(encoding="utf-8")))
     return pol
 
 
@@ -159,7 +160,10 @@ def check_swap(input_mint: str, output_mint: str, amount: float, *, max_gap_pct:
         verdict = "BLOCK"
         reasons.append(f"price impact {q['price_impact_pct']:.2f}% is above {max_impact_pct}%: the pool is too thin for this size")
     if check_output_token:
-        tc = (token_check_fn or (lambda m: __import__("pdfw.firewall", fromlist=["x"]).safe_token_context(m)))(output_mint)
+        def _default_token_check(mint: str) -> dict[str, Any]:
+            from .firewall import safe_token_context
+            return safe_token_context(mint)
+        tc = (token_check_fn or _default_token_check)(output_mint)
         facts["output_token_verdict"] = tc.get("verdict")
         if tc.get("verdict") == "BLOCK":
             verdict = "BLOCK"

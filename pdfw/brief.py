@@ -8,6 +8,8 @@ import os
 import urllib.request
 from typing import Any
 
+from .sources import safe_urlopen
+
 
 def brief_markdown(results: list[dict[str, Any]], when: str) -> str:
     n = len(results)
@@ -39,4 +41,4 @@ def notify(text: str) -> str:
 
 def _post(url: str, body: dict) -> None:
     rq = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "User-Agent": "pdfw"})
-    urllib.request.urlopen(rq, timeout=15).read()
+    safe_urlopen(rq, timeout=15).read()

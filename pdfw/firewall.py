@@ -316,10 +316,11 @@ def _last_seen(mint: str) -> dict[str, Any] | None:
     """Последний сохранённый отпечаток текста этого токена (проверки на этом компьютере)."""
     if not HISTORY.exists():
         return None
+    from .sources import decode_json_strict
     last = None
     for line in HISTORY.read_text(encoding="utf-8").splitlines():
         try:
-            r = json.loads(line)
+            r = decode_json_strict(line)
         except ValueError:
             continue
         if r.get("mint") == mint:

@@ -63,7 +63,8 @@ class ProtectedAgent:
 
 
 def run(path: str | Path) -> dict[str, Any]:
-    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    from .sources import decode_json_strict
+    d = decode_json_strict(Path(path).read_text(encoding="utf-8"))
     naive, safe = NaiveAgent(), ProtectedAgent()
     rows = []
     for a in d["attacks"]:

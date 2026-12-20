@@ -47,9 +47,9 @@ def _get_json(url: str, headers: dict[str, str] | None = None, timeout: float = 
     last = None
     for attempt in range(retries + 1):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
+            with safe_urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
                 body = r.read()
-            data = json.loads(body)
+            data = decode_json_strict(body)
             _CACHE[url] = (time.monotonic(), data)
             PROVENANCE.append({"url": url, "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                                "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body)})
@@ -142,8 +142,8 @@ def rpc(method: str, params: list) -> Any:
     for attempt in range(3):
         try:
             rq = urllib.request.Request(SOLANA_RPC, data=body, headers={"Content-Type": "application/json", "User-Agent": UA})
-            with urllib.request.urlopen(rq, timeout=25) as r:
-                d = json.loads(r.read())
+            with safe_urlopen(rq, timeout=25) as r:
+                d = decode_json_strict(r.read())
             if "error" in d:
                 raise SourceError(f"RPC {method}: {d['error']}")
             return d.get("result")
@@ -261,12 +261,47 @@ def _ip_is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified)
 
 
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj: dict[str, Any] = {}
+    for key, val in pairs:
+        if key in obj:
+            raise ValueError(f"Duplicate JSON key: {key!r}")
+        obj[key] = val
+    return obj
+
+
+def _reject_nonfinite(token: str) -> Any:
+    raise ValueError(f"Non-finite JSON constant: {token!r}")
+
+
+def decode_json_strict(raw: str | bytes) -> Any:
+    """Строгий разбор JSON без дублирующихся ключей и нечисловых констант NaN/Infinity."""
+    text = raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else raw
+    return json.loads(text, object_pairs_hook=_reject_duplicate_keys, parse_constant=_reject_nonfinite)
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k):  # перенаправления запрещены: ссылка не уведёт во внутреннюю сеть
         return None
 
 
-BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+_SAFE_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
+def safe_urlopen(url_or_req: str | urllib.request.Request, *, timeout: float = 20.0):
+    """Безопасный вызов удалённого HTTPS через build_opener без прокси и без редиректов (анти-SSRF)."""
+    target = url_or_req.full_url if isinstance(url_or_req, urllib.request.Request) else str(url_or_req)
+    u = urllib.parse.urlparse(target.strip())
+    scheme = u.scheme.lower()
+    host = (u.hostname or "").lower()
+    if scheme == "https":
+        if not host or not _public_host(host):
+            raise SourceError(f"unsafe uri: {target[:120]}")
+    elif scheme == "http" and host in ("127.0.0.1", "localhost", "::1"):
+        pass
+    else:
+        raise SourceError(f"unsafe uri scheme: {target[:120]}")
+    return _SAFE_OPENER.open(url_or_req, timeout=timeout)
 
 
 def offchain_json(uri: str, ua: str | None = None) -> dict[str, Any] | None:
@@ -276,16 +311,15 @@ def offchain_json(uri: str, ua: str | None = None) -> dict[str, Any] | None:
     u = urllib.parse.urlparse(uri.strip())
     if u.scheme != "https" or not u.hostname or not _public_host(u.hostname):
         return {"_blocked": f"unsafe uri: {uri[:120]}"}
-    opener = urllib.request.build_opener(_NoRedirect)
     try:
-        with opener.open(urllib.request.Request(uri, headers={"User-Agent": ua or UA, "Accept": "application/json"}), timeout=15) as r:
+        with _SAFE_OPENER.open(urllib.request.Request(uri, headers={"User-Agent": ua or UA, "Accept": "application/json"}), timeout=15) as r:
             body = r.read(MAX_OFFCHAIN + 1)
     except Exception as e:
         return {"_error": str(e)[:200]}
     if len(body) > MAX_OFFCHAIN:
         return {"_blocked": "offchain json larger than 64 KB"}
     try:
-        d = json.loads(body)
+        d = decode_json_strict(body)
     except Exception:
         return {"_error": "not json"}
     if not isinstance(d, dict):

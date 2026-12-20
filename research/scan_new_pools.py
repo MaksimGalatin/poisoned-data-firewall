@@ -13,7 +13,7 @@ out = Path(os.environ.get("PDFW_SWEEP_OUT") or Path(__file__).with_name("new_poo
 seen, n, hits = set(), 0, 0
 if out.exists():  # дописываем: уже пройденные токены не повторяем
     for line in out.read_text(encoding="utf-8").splitlines():
-        r = json.loads(line); seen.add(r["mint"]); n += 1
+        r = S.decode_json_strict(line); seen.add(r["mint"]); n += 1
         hits += any(f["severity"] >= 2 for f in r["findings"])
 
 

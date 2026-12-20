@@ -111,7 +111,7 @@ def known_solana_tokens(max_age_s: int = 86400) -> dict[str, dict[str, str]]:
     CACHE.mkdir(parents=True, exist_ok=True)
     f = CACHE / "known_solana_tokens.json"
     if f.exists() and time.time() - f.stat().st_mtime < max_age_s:
-        return json.loads(f.read_text(encoding="utf-8"))
+        return sources.decode_json_strict(f.read_text(encoding="utf-8"))
     top_ids: list[str] = []
     for page in (1, 2):
         d = sources._get_json(f"{sources.CG_PUBLIC}/coins/markets?vs_currency=usd&category=solana-ecosystem"

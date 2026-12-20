@@ -12,6 +12,8 @@ import time
 import urllib.request
 from typing import Any, Callable
 
+from .sources import decode_json_strict, safe_urlopen
+
 MINT_RE = re.compile(r"\b[1-9A-HJ-NP-Za-km-z]{32,44}\b")
 ICON = {"ALLOW": "🟢 ALLOW", "HOLD": "🟡 HOLD — ask a human first", "BLOCK": "🔴 BLOCK — do not buy"}
 # подписи на языке пользователя Telegram (language_code); причины — как в подписанном вердикте, на английском
@@ -65,8 +67,8 @@ def answer_for(text: str, *, check: Callable[[str], dict[str, Any]] | None = Non
 def _api(token: str, method: str, payload: dict[str, Any], timeout: float = 35) -> dict[str, Any]:
     req = urllib.request.Request(f"https://api.telegram.org/bot{token}/{method}", data=json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode())
+    with safe_urlopen(req, timeout=timeout) as r:
+        return decode_json_strict(r.read().decode())
 
 
 def run(token: str, *, api: Callable[..., dict[str, Any]] = _api, once: bool = False, check=None) -> int:
