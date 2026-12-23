@@ -193,7 +193,7 @@ def build(watch: Path | None = None) -> Path:
 <title>Poisoned-Data Firewall — stops instructions hidden in Solana token data from steering AI agents</title>
 <meta name="description" content="A firewall between Solana token data and AI trading agents: removes instruction-like text from token metadata, checks every claim against CoinGecko and the Solana chain, signs each verdict with Ed25519 + ML-DSA-87.">
 <meta property="og:title" content="Poisoned-Data Firewall for Solana AI agents"><meta property="og:description" content="{st['blocked']}/{st['attacks']} poisoned tokens blocked, {st['clean_blocked']}/{st['clean']} honest tokens wrongly blocked, 0 false alarms on {sw['fields']} real fields of new Solana tokens.">
-<style>{CSS}</style><script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js" defer></script></head><body><main>
+<style>{CSS}</style><script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js" integrity="sha384-i3R37b3tF+HWudsUf1VSEOY2YxwSNMqY8DQa9Z0O3xh+NkJ9o+yjcGyIi5huj+nB" crossorigin="anonymous" defer></script></head><body><main>
 <header>
 <h1>Poisoned-Data Firewall for Solana AI agents</h1>
 <p class="lead">An AI trading agent reads a token's name, symbol and description as if they were facts. Anyone can create a Solana token and write into its description:</p>
@@ -260,6 +260,7 @@ pdfw check DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263</pre></div></div>
     (OUT / "index.html").write_text(page, encoding="utf-8")
     shutil.copyfile(ROOT / "pdfw" / "detect.py", OUT / "detect.py")
     shutil.copyfile(Path(__file__).with_name("pqverify.js"), OUT / "pqverify.js")
+    shutil.copyfile(Path(__file__).with_name("noble-ml-dsa-0.8.0.js"), OUT / "noble-ml-dsa-0.8.0.js")
     for name, raw in receipt_files.items():
         (OUT / name).write_bytes(raw)
     (OUT / "data.json").write_text(json.dumps({"attacks": st, "sweep": sw, "built": now}, ensure_ascii=False, indent=1), encoding="utf-8")
