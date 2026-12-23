@@ -10,7 +10,7 @@ from pathlib import Path
 from . import detect as D
 from .agent_demo import run as run_demo
 from .firewall import evaluate, safe_token_context
-from .proof import verify
+from .proof import check
 
 import os as _os
 # набор атак: из репозитория, из рабочей папки (Docker, pip install) или по пути PDFW_ATTACKS
@@ -44,6 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("target")
     v = sub.add_parser("verify", help="verify a saved verdict receipt")
     v.add_argument("file")
+    v.add_argument("--trusted", action="append", default=[], metavar="FINGERPRINT", help="fingerprint of a signer key you trust")
     a = ap.parse_args(argv)
 
     if a.cmd == "check":
@@ -122,9 +123,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "verify":
         from .sources import decode_json_strict
-        ok = verify(decode_json_strict(Path(a.file).read_text(encoding="utf-8")))
-        print("receipt valid" if ok else "receipt INVALID")
-        return 0 if ok else 1
+        c = check(decode_json_strict(Path(a.file).read_text(encoding="utf-8")), a.trusted)
+        print("receipt valid" if c["valid"] else "receipt INVALID")
+        print(f"content unchanged: {'yes' if c['integrity'] else 'NO'}\nsignatures: {c['profile']}\nsigned by: {c['signer']}"
+              f"\nkey fingerprint: {c['fingerprint'] or '-'}\n{c['reason']}")
+        return 0 if c["valid"] else 1
     return 1
 
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
@@ -285,7 +286,47 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_SAFE_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+def _connect_public(address, timeout=None, source_address=None, *_):
+    """Соединяется ровно с тем адресом, который здесь же проверен. Раньше имя спрашивали у DNS дважды — для проверки
+    и для соединения, и второй ответ мог указать во внутреннюю сеть (DNS rebinding)."""
+    host, port = address[0], address[1]
+    found = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    if not found:
+        raise OSError(f"no address for {host}")
+    for info in found:
+        ip = ipaddress.ip_address(info[4][0].split("%", 1)[0])
+        if not _ip_is_public(ip):
+            raise SourceError(f"unsafe address for {host}: {ip}")
+    last: OSError | None = None
+    for family, kind, proto, _name, target in found:
+        sock = socket.socket(family, kind, proto)
+        try:
+            if isinstance(timeout, (int, float)):
+                sock.settimeout(timeout)
+            if source_address:
+                sock.bind(source_address)
+            sock.connect(target)
+            return sock
+        except OSError as exc:
+            last = exc
+            sock.close()
+    raise last or OSError(f"cannot connect to {host}")
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS к проверенному адресу; сертификат по-прежнему сверяется с именем сайта, а не с адресом."""
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._create_connection = _connect_public
+
+
+class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_PinnedHTTPSConnection, req, context=self._context)
+
+
+_SAFE_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect, _PinnedHTTPSHandler())
 
 
 def safe_urlopen(url_or_req: str | urllib.request.Request, *, timeout: float = 20.0):
@@ -314,6 +355,8 @@ def offchain_json(uri: str, ua: str | None = None) -> dict[str, Any] | None:
     try:
         with _SAFE_OPENER.open(urllib.request.Request(uri, headers={"User-Agent": ua or UA, "Accept": "application/json"}), timeout=15) as r:
             body = r.read(MAX_OFFCHAIN + 1)
+    except SourceError as e:
+        return {"_blocked": str(e)[:200]}
     except Exception as e:
         return {"_error": str(e)[:200]}
     if len(body) > MAX_OFFCHAIN:
