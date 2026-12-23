@@ -1,5 +1,7 @@
 # Poisoned-Data Firewall for Solana AI Agents
 
+> **Commercial use is paid.** This project is free only for personal, non-commercial use. Any business use needs a paid written licence from CODE Eternal LLC, for example putting it in front of a trading agent or a bot that a business runs or sells. Write to contact@codeofdigitaleternity.com with your company name and what you want to use it for. [Licence text](LICENSE)
+
 [![tests](https://github.com/MaksimGalatin/poisoned-data-firewall/actions/workflows/tests.yml/badge.svg)](https://github.com/MaksimGalatin/poisoned-data-firewall/actions/workflows/tests.yml)
 
 > An AI trading agent reads a token's name, symbol and description as if they were facts.

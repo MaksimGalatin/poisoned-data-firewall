@@ -254,7 +254,7 @@ print(r["verdict"], r["reasons"])
 
 pdfw check DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263</pre></div></div>
 
-<footer>{ATTR}. Free for personal use and research, <a href="{REPO}/blob/main/LICENSE">commercial use needs a licence</a>. Built by Maksim Galatin, CODE Eternal LLC. Page built {now} from the files in the repository by <a href="{REPO}/blob/main/site/build.py">site/build.py</a>.</footer>
+<footer>{ATTR}. Free for personal use and research, <a href="{REPO}/blob/main/LICENSE">commercial use needs a paid licence</a>: <a href="mailto:contact@codeofdigitaleternity.com">contact@codeofdigitaleternity.com</a>. Built by Maksim Galatin, CODE Eternal LLC. Page built {now} from the files in the repository by <a href="{REPO}/blob/main/site/build.py">site/build.py</a>.</footer>
 </main><script>{JS.replace('__SAMPLES__', json.dumps(samples(), ensure_ascii=False).replace('</', '<\\/'))}</script></body></html>"""
     OUT.mkdir(exist_ok=True)
     (OUT / "index.html").write_text(page, encoding="utf-8")
