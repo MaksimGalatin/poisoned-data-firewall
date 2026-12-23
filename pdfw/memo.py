@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Записка due-diligence по токену: каждое число стоит рядом со ссылкой на данные, из которых оно взято.
 Текст создателя токена в записку не попадает — только проверенные факты, вердикт и причины."""
 from __future__ import annotations

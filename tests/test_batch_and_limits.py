@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Пакетная проверка, неверный адрес без сети, короткий вывод для модели, лимит частоты MCP, нарисованная капитализация."""
 import json
 from pathlib import Path

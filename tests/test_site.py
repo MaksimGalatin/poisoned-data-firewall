@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сайт собирается из файлов репозитория: числа совпадают с прогоном атак, в браузер уходит тот же detect.py."""
 import importlib.util
 import json

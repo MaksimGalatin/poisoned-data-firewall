@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Каждый вердикт открытого набора соответствует опубликованной JSON-схеме: интеграции могут на неё опираться."""
 import json
 from pathlib import Path

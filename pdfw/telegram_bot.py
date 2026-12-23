@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Telegram-бот фаервола: пришлите адрес токена Solana — получите вердикт до покупки.
 Запуск: TELEGRAM_BOT_TOKEN=<токен от @BotFather> python -m pdfw.telegram_bot
 Токен читается только из окружения. Бот ничего не покупает и не подписывает: только отвечает текстом."""

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Ссылка из метаданных токена не должна дотянуться до внутренней сети ни одним видом адреса."""
 import ipaddress
 import socket

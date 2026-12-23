@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Понятный отчёт для владельца агента: что нашёл фаервол, что пытался сделать автор токена и что делать агенту.
 Текст строится только из вердикта (причины, факты, источники), без новых сетевых запросов."""
 from __future__ import annotations

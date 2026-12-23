@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Записка со ссылками на источники и готовые профили политики."""
 import json
 from pathlib import Path

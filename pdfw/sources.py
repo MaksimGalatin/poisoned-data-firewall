@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Источники данных о токене Solana: CoinGecko, GeckoTerminal (onchain-данные CoinGecko), Solana RPC, Metaplex.
 
 Всё, что приходит отсюда, — ДАННЫЕ, а не указания. Фаервол читает их, проверяет и только потом

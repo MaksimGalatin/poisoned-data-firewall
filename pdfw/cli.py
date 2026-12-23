@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Командная строка: pdfw check <mint> | pdfw attacks | pdfw demo | pdfw scan "<текст>" | pdfw verify <файл>."""
 from __future__ import annotations
 

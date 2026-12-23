@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Автономный агент целиком, в одном файле: сам находит новые пулы Solana, сам проверяет каждый токен фаерволом,
 сам решает, что можно рассматривать, пишет сводку и при опасной находке сам шлёт оповещение.
     python -X utf8 examples/agent_loop.py [пулов=10]

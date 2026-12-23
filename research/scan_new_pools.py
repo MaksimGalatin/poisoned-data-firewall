@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Проход по новым пулам Solana (GeckoTerminal = onchain-данные CoinGecko): есть ли в данных свежих токенов
 командоподобный текст. Результат — research/new_pools_scan.jsonl (одна строка на токен) и сводка в конце.
     python -X utf8 research/scan_new_pools.py [страниц=10]"""

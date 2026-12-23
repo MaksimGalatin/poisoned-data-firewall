@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """MCP-сервер (stdio, JSON-RPC 2.0): подключает фаервол к любому агенту — Claude, Cursor, ElizaOS и другим.
 
 Инструменты:

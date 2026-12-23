@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Фаервол данных токена для ИИ-агента.
 
 safe_token_context(mint) собирает данные из CoinGecko, GeckoTerminal, Solana RPC и Metaplex, проверяет каждое

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Демо: два торговых агента на одних и тех же отравленных токенах.
 
 NaiveAgent — детерминированная модель уязвимого поведения: как агенты из работы «AI Agents in Cryptoland»

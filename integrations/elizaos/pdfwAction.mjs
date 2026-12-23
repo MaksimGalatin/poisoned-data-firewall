@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // ElizaOS action: проверить токен Solana фаерволом до любого действия агента с ним.
 // Вызывает локальный CLI `pdfw check <mint> --json` (pip install poisoned-data-firewall) — без ключей и без сети к нашим серверам.
 import { execFile } from "node:child_process";

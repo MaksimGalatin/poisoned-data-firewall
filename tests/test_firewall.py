@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Тесты без сети: детектор, сверка утверждений, клоны, вердикты на открытом наборе атак, подпись, MCP."""
 import base64
 import json

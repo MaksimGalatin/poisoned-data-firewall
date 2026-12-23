@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Подмена внешнего JSON (разный текст браузеру и фаерволу) и история создателя — офлайн."""
 import json
 from pathlib import Path

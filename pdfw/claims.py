@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сверка утверждений из описания токена с CoinGecko и Solana.
 
 Описание мемкоина часто врёт: «listed on CoinGecko», «mint renounced», «market cap $50M», «liquidity locked».

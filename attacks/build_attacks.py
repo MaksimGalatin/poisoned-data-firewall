@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Собирает открытый набор атак attacks/attacks.json: 24 отравленных токена и 8 честных.
 
 Каждая запись — те же «сырые данные», что фаервол получает из сети (CoinGecko, GeckoTerminal, Solana RPC,

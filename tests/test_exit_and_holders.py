@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Выход из позиции и концентрация: те же правила, что в живой проверке, на сохранённых данных."""
 import json
 from pathlib import Path

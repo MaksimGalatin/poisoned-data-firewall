@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Опасные расширения Token-2022: постоянный делегат и запрет передачи — BLOCK, хук и комиссия — HOLD/BLOCK."""
 import json
 from pathlib import Path

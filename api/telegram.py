@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сервис фаервола на Vercel: Telegram-вебхук, публичный HTTP API, удалённый MCP и описание OpenAPI.
     GET  /api/check?mint=…   — вердикт JSON (как check_token)
     GET  /api/memo?mint=…    — записка due-diligence (markdown), каждое число со ссылкой на источник

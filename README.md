@@ -195,11 +195,11 @@ Repository created on 14 December 2026, inside the hackathon window (from 1 Dece
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Poisoned Data Firewall is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). Personal use, research, teaching and testing are free. Commercial use needs a paid licence: contact@codeofdigitaleternity.com. Versions published before 23 December 2026 keep the MIT License.
 
 https://aifa.works · https://codeofdigitaleternity.com · https://aifa.digital · https://radiocode.space
 
-> ⭐ **If `poisoned-data-firewall` helps your engineering or agent workflow, please [star this repository on GitHub](https://github.com/MaksimGalatin/poisoned-data-firewall)** — stars help developers and researchers find open-source CODE Eternal tools.
+> ⭐ **If `poisoned-data-firewall` helps your engineering or agent workflow, please [star this repository on GitHub](https://github.com/MaksimGalatin/poisoned-data-firewall)** — stars help developers and researchers find CODE Eternal tools.
 
 ## Author & Official Ecosystem Links
 

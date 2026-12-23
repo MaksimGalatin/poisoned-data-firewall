@@ -7,7 +7,7 @@ name = "poisoned-data-firewall"
 version = "0.1.0"
 description = "Firewall between Solana token data and AI agents: blocks instructions hidden in token metadata, verifies claims against CoinGecko, signs every verdict with Ed25519 + ML-DSA-87."
 readme = "README.md"
-license = {text = "MIT"}
+license = { text = "PolyForm-Noncommercial-1.0.0" }
 authors = [{name = "Maksim Galatin", email = "codeofdigitaleternity@gmail.com"}]
 requires-python = ">=3.11"
 dependencies = ["solders>=0.21", "cryptography>=46"]

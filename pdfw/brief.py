@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Сводка агента: что он проверил сам, что заблокировал и почему. Markdown для сайта и людей,
 и необязательное оповещение: PDFW_WEBHOOK_URL (Discord-совместимый webhook) или PDFW_TELEGRAM_BOT_TOKEN + PDFW_TELEGRAM_CHAT_ID."""
 from __future__ import annotations

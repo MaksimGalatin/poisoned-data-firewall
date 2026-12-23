@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Проверка сделки офлайн: подменённая котировка, тонкий пул, отравленный токен, нет цены."""
 from pdfw import proof as P
 from pdfw.swap import check_swap
