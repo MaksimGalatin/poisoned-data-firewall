@@ -196,7 +196,7 @@ def metaplex_pda(mint: str) -> str:
 
 def parse_metaplex(raw: bytes) -> dict[str, Any] | None:
     """Разбор аккаунта Metaplex Token Metadata (Borsh): update authority, name, symbol, uri, is_mutable.
-    Тот же разбор, что в нашем longtail-truth-guard (MIT, тот же автор)."""
+    Тот же разбор, что в нашем longtail-truth-guard (тот же автор)."""
     try:
         off = 1 + 32 + 32  # key, update_authority, mint
         upd = raw[1:33]

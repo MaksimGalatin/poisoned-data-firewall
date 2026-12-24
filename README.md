@@ -193,7 +193,7 @@ We looked for prior work before building and found the closest projects ourselve
 
 ## Built during the hackathon
 
-Repository created on 14 December 2026, inside the hackathon window (from 1 December). The Metaplex decoder is adapted from the same author's `longtail-truth-guard` (MIT).
+Repository created on 14 December 2026, inside the hackathon window (from 1 December). The Metaplex decoder is adapted from the same author's `longtail-truth-guard`.
 
 ## License
 
