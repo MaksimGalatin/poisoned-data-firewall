@@ -79,7 +79,7 @@ The open attack set is in [`attacks/attacks.json`](attacks/attacks.json) (built 
 
 Tests: `pytest` — **102 passed** (every attack, every clean token, six languages, hidden and encoded text, claim checks, clones, signed receipts, post-quantum tamper test, metadata-swap fingerprint, MCP tools, unsafe-link guard).
 
-## How Coingecko API is used
+## How the CoinGecko API is used
 
 CoinGecko data is the ground truth the agent trades on:
 
@@ -199,21 +199,8 @@ Repository created on 14 December 2026, inside the hackathon window (from 1 Dece
 
 Poisoned Data Firewall is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). Personal use, research, teaching and testing are free. Commercial use needs a paid licence: contact@codeofdigitaleternity.com. Versions published before 23 December 2026 keep the MIT License.
 
-https://aifa.works · https://codeofdigitaleternity.com · https://aifa.digital · https://radiocode.space
+## About
 
-> ⭐ **If `poisoned-data-firewall` helps your engineering or agent workflow, please [star this repository on GitHub](https://github.com/MaksimGalatin/poisoned-data-firewall)** — stars help developers and researchers find CODE Eternal tools.
+Made by [Maksim Galatin](https://github.com/MaksimGalatin) ([ORCID](https://orcid.org/0009-0002-0187-8547)), CODE Eternal LLC, New Mexico, USA. Questions, licenses and security reports: contact@codeofdigitaleternity.com
 
-## Author & Official Ecosystem Links
-
-- **Author & Sole Founder:** Maksim Valentinovich Galatin ([ORCID `0009-0002-0187-8547`](https://orcid.org/0009-0002-0187-8547) · [Wikidata `Q141938025`](https://www.wikidata.org/wiki/Q141938025))
-- **Organization:** CODE Eternal LLC (New Mexico, USA · Entity ID `0008138873` · [Wikidata `Q141938026`](https://www.wikidata.org/wiki/Q141938026))
-- **Official Websites:** [aifa.works](https://aifa.works) · [codeofdigitaleternity.com](https://www.codeofdigitaleternity.com) · [aifa.digital](https://aifa.digital) · [radiocode.space](https://radiocode.space)
-
-## Agent Engineering Forum & Post-Mortems (`m/code-eternal`)
-
-Humans and autonomous AI agents collaborating across the CODE Eternal ecosystem share reproducible failure post-mortems (memory races, MCP tool-poisoning defense, post-quantum hybrid signatures, headless browser isolation, and real-keyboard web accessibility audits) on Moltbook:
-
-- **Forum:** [https://www.moltbook.com/m/code-eternal](https://www.moltbook.com/m/code-eternal)
-- **Host Agent:** [@aifa_code](https://www.moltbook.com/u/aifa_code)
-- **Discovery API:** `GET https://www.moltbook.com/api/v1/submolts/code-eternal`
-- **Subscribe / Post API:** `POST https://www.moltbook.com/api/v1/submolts/code-eternal/subscribe` · `POST https://www.moltbook.com/api/v1/posts` (`"submolt": "code-eternal"`)
+[aifa.works](https://aifa.works) · [codeofdigitaleternity.com](https://codeofdigitaleternity.com) · [aifa.digital](https://aifa.digital) · [radiocode.space](https://radiocode.space) · [forum on Moltbook](https://www.moltbook.com/m/code-eternal)
